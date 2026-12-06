@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id" data-theme="dark" data-mode="ascii">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171c25" />
+    <meta name="description" content="Rizi@Ijichi — Portofolio sedang diracik. Sedikit kode, banyak ide, dan beberapa bug yang belum ketahuan." />
+    <title>Rizi@Ijichi — Work In Progress</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      try {
+        const theme = localStorage.getItem('rizi-theme');
+        document.documentElement.dataset.theme = ['dark', 'soft'].includes(theme) ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'soft';
+        document.documentElement.dataset.mode = localStorage.getItem('rizi-mode') === 'original' ? 'original' : 'ascii';
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <a class="identity" href="./" aria-label="Rizi at Ijichi, beranda">Rizi<span>@</span>Ijichi<span class="identity-dot">.</span></a>
+      </header>
+      <main class="main">
+        <section class="copy" aria-labelledby="heading">
+          <p class="status"><span aria-hidden="true"></span> Sedang diracik</p>
+          <h1 id="heading">Work In<br /><span>Progress<span class="cursor" aria-hidden="true">▍</span></span></h1>
+          <div class="quote-section">
+            <span class="quote-mark" aria-hidden="true">“</span>
+            <p id="quote" class="quote">Di localhost lancar.<br />Di production istighfar.</p>
+            <div class="quote-controls">
+              <span class="quote-count"><span id="quote-number">01</span><span class="count-divider">/</span>08</span>
+              <div class="quote-buttons">
+                <button id="quote-prev" aria-label="Quote sebelumnya" title="Quote sebelumnya" type="button">←</button>
+                <button id="quote-pause" aria-label="Jeda pergantian quote" title="Jeda pergantian quote" type="button">Ⅱ</button>
+                <button id="quote-next" aria-label="Quote berikutnya" title="Quote berikutnya" type="button">→</button>
+              </div>
+            </div>
+          </div>
+          <div class="controls" aria-label="Pengaturan tampilan">
+          <button class="control" id="character-toggle" type="button" aria-label="Ganti ke karakter Autumn" title="Ganti ke karakter Autumn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>
+            <span id="character-label">Peace</span>
+          </button>
+          <span class="control-divider" aria-hidden="true"></span>
+          <button class="control" id="mode-toggle" type="button" aria-label="Tampilkan gambar asli" title="Tampilkan gambar asli">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span id="mode-label">ASCII</span>
+          </button>
+          <span class="control-divider" aria-hidden="true"></span>
+          <button class="control theme-control" id="theme-toggle" type="button" aria-label="Aktifkan tema terang" title="Aktifkan tema terang">
+            <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+            <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/></svg>
+          </button>
+        </div>
+        </section>
+        <div class="art" id="art">
+          <div class="art-orbit" aria-hidden="true"></div>
+          <span class="spark spark-one" aria-hidden="true">✦</span>
+          <span class="spark spark-two" aria-hidden="true">+</span>
+          <canvas id="character" role="img" aria-label="Karakter anime berambut pirang dengan pose peace" hidden></canvas>
+          <div class="image-empty" id="image-empty">
+            <span class="empty-face" aria-hidden="true">(^‿^)v</span>
+            <p>Karakter siap masuk scene.</p>
+            <label class="image-picker" for="image-input">Pilih gambar karakter <span aria-hidden="true">↗</span></label>
+            <span class="image-note">Pratinjau lokal · gambar tidak diunggah</span>
+          </div>
+          <span id="image-status" class="sr-only" role="status"></span>
+        </div>
+      </main>
+      <footer class="footer">
+        <p>Sedikit kode. Banyak <span class="footer-idea">ide.</span></p>
+        <label for="image-input" class="replace-image" title="Coba gambar karakter dari perangkat">Ganti gambar <span aria-hidden="true">↗</span></label>
+      </footer>
+      <input id="image-input" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Pilih gambar karakter" />
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
