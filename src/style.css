@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;600;650;700&family=Pixelify+Sans:wght@400;500;600&display=swap');
 
 :root {font-family:'DM Sans',sans-serif;color-scheme:dark;--bg:#171c25;--text:#eeeade;--muted:#9b9fa6;--accent:#e8bc79;--line:#343942;--art:#a4bab3;--orbit:#202833;--button:#242b35;--art-shadow:#526861;--art-light:#e8dbb7;--art-mid:#a4bab3}
-:root[data-theme='soft'] {color-scheme:light;--bg:#f2eddf;--text:#344c42;--muted:#727e70;--accent:#a06b37;--line:#d4d6c5;--art:#526e58;--orbit:#e3e6d5;--button:#e9e7d8;--art-shadow:#344c42;--art-light:#92a37f;--art-mid:#5e7d60}
+:root[data-theme='soft'] {color-scheme:light;--bg:#f2eddf;--text:#344c42;--muted:#727e70;--accent:#a06b37;--line:#d4d6c5;--art:#344c42;--orbit:#e3e6d5;--button:#e9e7d8;--art-shadow:#172e26;--art-light:#48634b;--art-mid:#2d493a}
 * {box-sizing:border-box}
 body {margin:0;background:var(--bg);color:var(--text);transition:background-color .25s,color .25s}
 button,a,label {-webkit-tap-highlight-color:transparent;touch-action:manipulation}
