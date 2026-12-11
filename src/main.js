@@ -1,34 +1,101 @@
 import './style.css';
-import { createCharacterRenderer } from './character.js';
+import { drawCharacterAscii } from './character.js';
 
-const root = document.documentElement;
 const $ = selector => document.querySelector(selector);
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const renderer = createCharacterRenderer($('#character'));
-function save(key, value) { try { localStorage.setItem(key, value); } catch {} }
-function syncControls() {
-  const dark = root.dataset.theme === 'dark';
-  const ascii = root.dataset.mode === 'ascii';
-  const themeLabel = dark ? 'Aktifkan tema Soft Playful' : 'Aktifkan tema Dark Retro';
-  const modeLabel = ascii ? 'Tampilkan gambar asli' : 'Tampilkan versi ASCII';
-  $('#theme-toggle').setAttribute('aria-label', themeLabel);
-  $('#theme-toggle').title = themeLabel;
-  $('#mode-toggle').setAttribute('aria-label', modeLabel);
-  $('#mode-toggle').setAttribute('aria-pressed', String(ascii));
-  $('#mode-toggle').title = modeLabel;
-  $('#mode-label').textContent = ascii ? 'ASCII' : 'Asli';
-  $('meta[name="theme-color"]').content = dark ? '#171c25' : '#f2eddf';
-  renderer.draw();
+const root = document.documentElement;
+const image = $('#character-image');
+const canvas = $('#character-canvas');
+const settings = $('#settings');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const characters = {
+  Poster: { url: '/Chitoge-Inspired Blonde Anime Character.png', alt: 'Karakter anime berambut pirang dengan tas kuning dan dasi merah' },
+  Peace: { url: '/Cheerful Blonde Anime Girl Peace Signs.png', alt: 'Nijika Ijichi berambut pirang dengan pose peace' },
+  Autumn: { url: '/Windblown Autumn Anime Girl (1).png', alt: 'Karakter anime bernuansa musim gugur dengan rambut tertiup angin' },
+};
+function save(key, value) { try { localStorage.setItem('rizi-poster-' + key, value); } catch {} }
+function saved(key, fallback, values) {
+  try {
+    const value = localStorage.getItem('rizi-poster-' + key);
+    return values.includes(value) ? value : fallback;
+  } catch { return fallback; }
 }
-$('#theme-toggle').addEventListener('click', () => {
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'soft' : 'dark';
-  save('rizi-theme', root.dataset.theme); syncControls();
+root.dataset.theme = saved('theme', 'light', ['light', 'dark']);
+root.dataset.mode = saved('mode', 'original', ['original', 'ascii']);
+$('#theme-select').value = root.dataset.theme;
+$('#mode-select').value = root.dataset.mode;
+const initialCharacter = saved('character-v2', 'Poster', Object.keys(characters));
+$('#character-select').value = initialCharacter;
+$('#art').dataset.character = initialCharacter;
+
+function render() {
+  const ascii = root.dataset.mode === 'ascii';
+  image.hidden = ascii;
+  canvas.hidden = !ascii;
+  $('meta[name="theme-color"]').content = root.dataset.theme === 'dark' ? '#28221e' : '#f5f4f0';
+  if (ascii && image.complete && image.naturalWidth) drawCharacterAscii(image, canvas, root.dataset.theme);
+}
+function ready() {
+  if (!image.naturalWidth) return;
+  $('#art-message').hidden = true;
+  $('#image-status').textContent = 'Gambar siap ditampilkan.';
+  render();
+}
+function imageFailed() {
+  $('#art-message').hidden = false;
+  $('#art-message').textContent = 'Gambar gagal dimuat. Buka Tampilan untuk mencoba gambar lain.';
+  $('#image-status').textContent = 'Gambar gagal dimuat. Coba karakter atau file lain.';
+}
+image.addEventListener('load', ready);
+image.addEventListener('error', imageFailed);
+function setCharacter(name) {
+  const character = characters[name];
+  $('#art').dataset.character = name;
+  image.alt = character.alt;
+  canvas.setAttribute('aria-label', character.alt + ' dalam ASCII');
+  $('#art-message').hidden = false;
+  $('#art-message').textContent = 'Memuat karakter…';
+  image.src = character.url;
+  save('character-v2', name);
+}
+if (initialCharacter !== 'Poster') setCharacter(initialCharacter);
+else if (image.complete) {
+  if (image.naturalWidth) ready();
+  else imageFailed();
+}
+render();
+
+$('#open-settings').addEventListener('click', () => settings.showModal());
+$('#close-settings').addEventListener('click', () => settings.close());
+$('#theme-select').addEventListener('change', event => {
+  root.dataset.theme = event.target.value;
+  save('theme', event.target.value);
+  render();
 });
-$('#mode-toggle').addEventListener('click', () => {
-  root.dataset.mode = root.dataset.mode === 'ascii' ? 'original' : 'ascii';
-  save('rizi-mode', root.dataset.mode); syncControls();
+$('#mode-select').addEventListener('change', event => {
+  root.dataset.mode = event.target.value;
+  save('mode', event.target.value);
+  render();
 });
-syncControls();
+$('#character-select').addEventListener('change', event => setCharacter(event.target.value));
+let localUrl;
+$('#image-input').addEventListener('change', event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    $('#image-status').textContent = 'Gunakan file PNG, JPEG, atau WebP.';
+    event.target.value = '';
+    return;
+  }
+  if (localUrl) URL.revokeObjectURL(localUrl);
+  localUrl = URL.createObjectURL(file);
+  image.alt = 'Pratinjau gambar lokal pilihanmu';
+  canvas.setAttribute('aria-label', 'Pratinjau gambar lokal dalam ASCII');
+  $('#art').dataset.character = 'Poster';
+  $('#art-message').hidden = false;
+  $('#art-message').textContent = 'Memuat gambar lokal…';
+  image.src = localUrl;
+  event.target.value = '';
+});
 
 const quotes = [
   'Di localhost lancar.\nDi production istighfar.',
@@ -41,95 +108,23 @@ const quotes = [
   'Kodenya jalan. Kenapa? Kita jangan bahas dulu.',
 ];
 let current = 0;
-let paused = reducedMotion.matches;
+let paused = motion.matches;
 let interval;
-let transition;
-$('#quote').style.whiteSpace = 'pre-line';
 function showQuote(delta) {
-  clearTimeout(transition);
   current = (current + delta + quotes.length) % quotes.length;
-  const update = () => {
-    $('#quote').textContent = quotes[current];
-    $('#quote-number').textContent = String(current + 1).padStart(2, '0');
-    $('#quote').classList.remove('changing');
-  };
-  if (reducedMotion.matches) update();
-  else { $('#quote').classList.add('changing'); transition = setTimeout(update, 180); }
+  $('#quote').textContent = quotes[current];
+  $('#quote-number').textContent = String(current + 1).padStart(2, '0');
 }
 function schedule() {
   clearInterval(interval);
   if (!paused && !document.hidden) interval = setInterval(() => showQuote(1), 6000);
-  const label = paused ? 'Lanjutkan pergantian quote' : 'Jeda pergantian quote';
   $('#quote-pause').textContent = paused ? '▷' : 'Ⅱ';
-  $('#quote-pause').setAttribute('aria-label', label);
   $('#quote-pause').setAttribute('aria-pressed', String(paused));
-  $('#quote-pause').title = label;
+  $('#quote-pause').setAttribute('aria-label', paused ? 'Lanjutkan pergantian quote' : 'Jeda pergantian quote');
 }
-$('#quote-next').addEventListener('click', () => { showQuote(1); schedule(); });
 $('#quote-prev').addEventListener('click', () => { showQuote(-1); schedule(); });
+$('#quote-next').addEventListener('click', () => { showQuote(1); schedule(); });
 $('#quote-pause').addEventListener('click', () => { paused = !paused; schedule(); });
+motion.addEventListener('change', () => { paused = motion.matches; schedule(); });
 document.addEventListener('visibilitychange', schedule);
-reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; schedule(); });
 schedule();
-
-async function loadImage(url) {
-  await renderer.load(url);
-  $('#character').hidden = false;
-  $('#image-empty').hidden = true;
-  $('#image-status').textContent = 'Gambar karakter siap ditampilkan.';
-  renderer.reveal();
-}
-const characters = [
-  { name: 'Peace', file: '/Cheerful Blonde Anime Girl Peace Signs.png', alt: 'Karakter anime berambut pirang dengan pose peace' },
-  { name: 'Autumn', file: '/Windblown Autumn Anime Girl (1).png', alt: 'Karakter anime dengan nuansa musim gugur dan rambut tertiup angin' },
-];
-let selectedCharacter = 0;
-try { selectedCharacter = localStorage.getItem('rizi-character') === 'Autumn' ? 1 : 0; } catch {}
-let characterRequest = 0;
-function syncCharacterControl() {
-  const next = characters[(selectedCharacter + 1) % characters.length];
-  $('#character-label').textContent = characters[selectedCharacter].name;
-  $('#character-toggle').setAttribute('aria-label', `Ganti ke karakter ${next.name}`);
-  $('#character-toggle').title = `Ganti ke karakter ${next.name}`;
-}
-async function selectCharacter(index) {
-  const request = ++characterRequest;
-  const character = characters[index];
-  await loadImage(character.file);
-  if (request !== characterRequest) return;
-  selectedCharacter = index;
-  $('#character').setAttribute('aria-label', character.alt);
-  syncCharacterControl();
-  save('rizi-character', character.name);
-}
-syncCharacterControl();
-selectCharacter(selectedCharacter).catch(() => {
-  $('#image-status').textContent = 'Pilih gambar karakter untuk pratinjau lokal.';
-});
-$('#character-toggle').addEventListener('click', async () => {
-  const button = $('#character-toggle');
-  button.disabled = true;
-  try { await selectCharacter((selectedCharacter + 1) % characters.length); }
-  catch { $('#image-status').textContent = 'Karakter gagal dimuat. Coba ganti gambar lagi.'; }
-  finally { button.disabled = false; }
-});
-$('#image-input').addEventListener('change', async event => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-    $('#image-status').textContent = 'Gunakan gambar PNG, JPEG, atau WebP.';
-    return;
-  }
-  const url = URL.createObjectURL(file);
-  try { await loadImage(url); }
-  catch { $('#image-status').textContent = 'Gambar tidak dapat dibuka. Coba file PNG, JPEG, atau WebP lain.'; }
-  finally { URL.revokeObjectURL(url); event.target.value = ''; }
-});
-// File inputs remain keyboard operable even though the custom labels are visual.
-document.querySelectorAll('label[for="image-input"]').forEach(label => {
-  label.tabIndex = 0;
-  label.setAttribute('role', 'button');
-  label.addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('#image-input').click(); }
-  });
-});
