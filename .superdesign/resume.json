@@ -5,16 +5,16 @@
       "targetKind": "existing-ui",
       "projectId": "ae1968d0-9973-4129-b778-a90387dc3602",
       "baselineDraftId": "da2d90d1-e10f-4f91-9096-0ed224fdc7ae",
-      "activeDraftId": "da2d90d1-e10f-4f91-9096-0ed224fdc7ae",
+      "activeDraftId": "cb894c36-10b3-4f6d-92c4-efa2e866b74f",
       "designSystemPath": ".superdesign/design-system.md",
       "referenceIds": ["27badf46-ac2c-42c5-829d-fb58043514c3", "f7768c27-a5b8-4b71-af94-b80ee4ad7f49", "f81343a9-0352-4c5a-8919-9739a17abba6", "b89e38c2-7be3-4b7d-aa1d-431115d1aa3b"],
       "contextFiles": [".superdesign/design-system.md", "index.html", "src/style.css", "src/main.js", "src/character.js"],
       "fingerprints": {
         ".superdesign/design-system.md": "05bf75ba91e6e59e747f62d5889a17b86ec2fd3e437c649db3ecb2ebcda54470",
-        "index.html": "986067e331f20386accd68f78e79c1baea452d3e330b3f7f53658bc75a510830",
-        "src/style.css": "75558e19205cd5a5c8ff20bc98b6fde34e1ec6c0db703d98a74246d11e2e4f30",
-        "src/main.js": "5377cdcb6ce4cc0cd2488326fcfff816776ac810c8eca109fed07c757506946e",
-        "src/character.js": "ae06cb13924c33ee83203b4704a61c8ab3e4e7a7231a5bb65f8fe2153a15641f"
+       "index.html": "cd725e1d3d0436054fde7a0ddd5a73f206b9545f7a570aba95d380a82ec5c36f",
+        "src/style.css": "600300d8198770705ebd5587809ca95d1bafeb1d6cfb9695928df49de67dedea",
+        "src/main.js": "1a5824c1003b180bf2776de16bc98070b1b538d5430f49bbfc231e699e8d86af",
+        "src/character.js": "e1c3e0afd8938422a74cf3e622befda1f679e6d53dc39d203b7817000fd166e1"
       },
       "components": [],
       "drafts": {
@@ -22,9 +22,17 @@
           "title": "Rizi@Ijichi Portfolio - Intro Update",
           "visualDirection": "User Nijika wallpaper: cream/yellow/brown anime poster, outlined NIJIKA/IJICHI, user-selected blonde backpack character as default Poster option",
           "currentVersion": 7
+        },
+        "cb894c36-10b3-4f6d-92c4-efa2e866b74f": {
+          "title": "Rizi@Ijichi · Anime Editorial",
+          "visualDirection": "Proposed charcoal, golden yellow and pink anime editorial redesign; oversized condensed PORTOFOLIO behind central character, factual learning rail, about section and planned AI Workload Manager feature. Awaiting user review before app implementation.",
+          "parentDraftId": "da2d90d1-e10f-4f91-9096-0ed224fdc7ae",
+          "currentVersion": 4,
+          "localPreviewPath": "design-concepts/anime-editorial-preview.html",
+          "briefPath": "design-concepts/anime-editorial-brief.md"
         }
       },
-      "updatedAt": "2026-12-11T00:00:00Z"
+      "updatedAt": "2026-12-12T13:45:00Z"
     }
   }
 }

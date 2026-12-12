@@ -11,6 +11,7 @@ const characters = {
   Poster: { url: '/Chitoge-Inspired Blonde Anime Character.png', alt: 'Karakter anime berambut pirang dengan tas kuning dan dasi merah' },
   Peace: { url: '/Cheerful Blonde Anime Girl Peace Signs.png', alt: 'Nijika Ijichi berambut pirang dengan pose peace' },
   Autumn: { url: '/Windblown Autumn Anime Girl (1).png', alt: 'Karakter anime bernuansa musim gugur dengan rambut tertiup angin' },
+  Eyepatch: { url: '/Golden-Eyed Eyepatch Schoolgirl Render.png', alt: 'Karakter anime berambut pirang dengan penutup mata, kuncir samping, dan pita merah' },
 };
 function save(key, value) { try { localStorage.setItem('rizi-poster-' + key, value); } catch {} }
 function saved(key, fallback, values) {
@@ -19,11 +20,11 @@ function saved(key, fallback, values) {
     return values.includes(value) ? value : fallback;
   } catch { return fallback; }
 }
-root.dataset.theme = saved('theme', 'light', ['light', 'dark']);
+root.dataset.theme = saved('theme', 'dark', ['light', 'dark']);
 root.dataset.mode = saved('mode', 'original', ['original', 'ascii']);
 $('#theme-select').value = root.dataset.theme;
 $('#mode-select').value = root.dataset.mode;
-const initialCharacter = saved('character-v2', 'Poster', Object.keys(characters));
+const initialCharacter = saved('character-v2', 'Peace', Object.keys(characters));
 $('#character-select').value = initialCharacter;
 $('#art').dataset.character = initialCharacter;
 
@@ -31,7 +32,7 @@ function render() {
   const ascii = root.dataset.mode === 'ascii';
   image.hidden = ascii;
   canvas.hidden = !ascii;
-  $('meta[name="theme-color"]').content = root.dataset.theme === 'dark' ? '#28221e' : '#f5f4f0';
+  $('meta[name="theme-color"]').content = root.dataset.theme === 'dark' ? '#202226' : '#fffaf1';
   if (ascii && image.complete && image.naturalWidth) drawCharacterAscii(image, canvas, root.dataset.theme);
 }
 function ready() {
