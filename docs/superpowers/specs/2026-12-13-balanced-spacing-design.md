@@ -13,8 +13,8 @@ Use layout A, “Ritme seimbang.” Shorten the hero moderately, bring its intro
 - Adjust responsive spacing and hero dimensions in `src/style.css` only.
 - Desktop hero minimum height changes from 730px to 670px, with the 1600px breakpoint changing from 790px to 720px.
 - Reduce the desktop hero top-padding formula from `clamp(100px, 21.5vw, 344px) + 36px` to `clamp(100px, 18.5vw, 296px) + 24px`.
-- At tablet widths (701px–900px), reduce hero minimum height from 850px to 790px, top padding from 500px to 460px, and the reserved illustration stage from 450px to 420px.
-- At narrow mobile widths (560px and below), reduce the hero top reserve from 360px to 330px and the illustration stage from 285px to 260px, keeping the portrait proportional to the stage.
+- At tablet widths (701px–900px), reduce hero minimum height from 850px to 790px, top padding from 500px to 460px, and the reserved illustration stage from 450px to 400px.
+- At narrow mobile widths (560px and below), reduce the hero top reserve from 360px to 330px and the illustration stage from 285px to 245px, keeping the portrait proportional to the stage.
 - Reduce desktop About padding from 58px to 44px and its grid gap from 45px to 36px. Use 34px tablet and 28px narrow-mobile section padding.
 - Reduce desktop project section padding from 38px/48px to 32px/38px, with narrow-mobile padding changing from 30px to 25px.
 - Reduce the closing section padding from 45px to 36px and column gap from 60px to 48px; use 30px narrow-mobile padding.
