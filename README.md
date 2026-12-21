@@ -25,6 +25,8 @@ Font DM Sans dan Barlow Condensed dimuat dari Google Fonts, dengan fallback loka
 
 Bagian **Proyek pilihan** menampilkan Agri-Sort AI, Rexizo Assistant, Absensi TEFA, dan AT Frontend. Agri-Sort AI dan AT Frontend memiliki tautan demo publik; semua proyek memiliki tautan repo. AI Workload Manager ditampilkan terpisah sebagai rencana proyek.
 
+Pratinjau Agri-Sort AI di `public/agri-sort-preview.webp` adalah screenshot situs demo publik yang diambil pada 21 Desember 2026. Etalase memakai komposisi editorial asimetris di desktop dan satu kolom di HP. Teks deskripsi proyek berukuran 18–22 px, teknologi 15 px, dan tautan aksi 16 px.
+
 Deskripsi, teknologi, dan tautan dikurasi dari repo publik [rizitakanashi-dev](https://github.com/rizitakanashi-dev) pada 21 Desember 2026. Konten statis berada di `index.html`, tanpa permintaan GitHub API saat halaman dibuka.
 
 Bagian **Kontak** memuat email, GitHub, Instagram, WhatsApp, dan username Discord dari README profil GitHub. Discord memakai tombol salin username karena tautan di profil sumber belum menggunakan ID numerik Discord. Handler salin dan pesan fallback berada di `src/main.js`; layout dan kedua tema berada di `src/style.css`.
