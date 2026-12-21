@@ -1,5 +1,8 @@
 import './style.css';
 import { drawCharacterAscii } from './character.js';
+import { setupMotion } from './motion.js';
+
+setupMotion();
 
 const $ = selector => document.querySelector(selector);
 const root = document.documentElement;

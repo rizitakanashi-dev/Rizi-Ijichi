@@ -21,6 +21,10 @@ Pengaturan juga menyediakan pemilihan gambar lokal. Gambar diproses di perangkat
 
 Font DM Sans dan Barlow Condensed dimuat dari Google Fonts, dengan fallback lokal bila offline. Layout HP menggunakan scroll vertikal alami.
 
+Intro **VICTORY** berdurasi 3,2 detik memakai panel diagonal dan efek teks terbelah, lalu membuka portofolio. Intro berjalan sekali per sesi tab pada kunjungan tanpa anchor; tombol **Lewati intro** dan Escape menutupnya lebih cepat. Putar ulang melalui **Tampilan → Putar ulang intro**. Preferensi reduced motion melewati intro otomatis dan menampilkan replay tanpa animasi.
+
+Animasi hero dan bagian proyek/kontak memakai Web Animations API dan IntersectionObserver, tanpa dependensi tambahan. Implementasinya berada di `src/motion.js` dan `src/motion.css`.
+
 ## Proyek dan kontak
 
 Bagian **Proyek pilihan** menampilkan Agri-Sort AI, Rexizo Assistant, Absensi TEFA, dan AT Frontend. Agri-Sort AI dan AT Frontend memiliki tautan demo publik; semua proyek memiliki tautan repo. AI Workload Manager ditampilkan terpisah sebagai rencana proyek.

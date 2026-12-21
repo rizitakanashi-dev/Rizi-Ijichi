@@ -20,6 +20,21 @@
     </script>
   </head>
   <body>
+    <dialog id="match-intro" class="match-intro" aria-labelledby="intro-title" aria-describedby="intro-description">
+      <div class="intro-plate intro-plate-top" aria-hidden="true"></div>
+      <div class="intro-plate intro-plate-bottom" aria-hidden="true"></div>
+      <div class="intro-meta"><span>Rizi@Ijichi.</span><span>Personal portfolio</span></div>
+      <div class="intro-result">
+        <div class="intro-result-rule" aria-hidden="true"></div>
+        <div class="intro-title-wrap">
+          <h2 id="intro-title" class="intro-victory">VICTORY</h2>
+          <span class="intro-title-slice" aria-hidden="true">VICTORY</span>
+        </div>
+        <div class="intro-result-footer"><span>Rasa penasaran menang lagi.</span><span>AI / ML / CODE</span></div>
+      </div>
+      <div class="intro-bottom"><p id="intro-description">Ronde berikutnya:<br /><strong>Mewujudkan ide lewat kode.</strong></p><button id="skip-intro" type="button" autofocus>Lewati intro <span aria-hidden="true">↗</span></button></div>
+      <div class="intro-timer" aria-hidden="true"></div>
+    </dialog>
     <a id="skip-content" class="skip-link" href="#perkenalan">Langsung ke perkenalan</a>
     <div class="page">
       <header class="header">
@@ -129,6 +144,7 @@
         <label class="upload" for="image-input">Coba gambar dari perangkat<input id="image-input" type="file" accept="image/png,image/jpeg,image/webp" /></label>
         <p class="local-note">Gambar diproses di perangkat, tidak diunggah. Pilihan gambar lokal hilang setelah reload.</p>
         <p id="image-status" class="image-status" role="status"></p>
+        <button id="replay-intro" class="replay-intro" type="button">Putar ulang intro <span aria-hidden="true">↗</span></button>
       </dialog>
     </div>
     <script type="module" src="/src/main.js"></script>
