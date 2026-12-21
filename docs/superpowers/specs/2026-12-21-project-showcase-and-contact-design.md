@@ -28,7 +28,7 @@ Add links from the public profile README for GitHub, email, Instagram, Discord, 
 - Discord: `https://discord.com/users/rizi00`
 - WhatsApp: `https://wa.me/6283877800002`
 
-Use text labels so the links remain understandable without icons. Open external destinations in a new tab only when the link behavior is clearly communicated and safe for keyboard users.
+Use text labels so the links remain understandable without icons. Use normal same-tab navigation. The supplied Discord URL uses a username instead of the numeric ID required by Discord profile URLs: display `rizi00` with a copy button and live success/failure feedback rather than publish a broken profile link.
 
 ## Layout and behavior
 
@@ -44,7 +44,7 @@ Use text labels so the links remain understandable without icons. Open external 
 
 1. All five approved projects appear with accurate status and repository links.
 2. Agri-Sort AI and AT Frontend link to their verified live demos; other projects are not presented as hosted demos.
-3. GitHub, email, Instagram, Discord, and WhatsApp are reachable from the portfolio using readable labels.
+3. GitHub, email, Instagram, and WhatsApp are reachable using readable labels. The Discord username is visible and can be copied, with manual-copy instructions if clipboard access fails.
 4. The project showcase and contact links fit the existing visual direction and work on narrow mobile screens without horizontal overflow.
 5. Existing appearance settings, quote controls, and character behavior remain functional.
 6. README project and asset descriptions match the current portfolio after the update.

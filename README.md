@@ -1,6 +1,6 @@
 # Rizi@Ijichi
 
-Portofolio personal dengan komposisi poster anime: latar krem, aksen kuning dan cokelat, tulisan outline besar, serta perkenalan “Hei, aku Rizi.”
+Portofolio personal dengan komposisi editorial anime: latar arang, aksen kuning dan pink, judul PORTOFOLIO besar, serta perkenalan “Aku Rizi.” Tema terang juga tersedia.
 
 ## Jalankan
 
@@ -13,14 +13,24 @@ Build produksi: `npm run build`. Pratinjau build: `npm run preview`.
 
 ## Tampilan dan karakter
 
-Ilustrasi utama berada di **`public/Chitoge-Inspired Blonde Anime Character.png`**. PNG transparan dimuat langsung dari aset situs; mode ASCII digambar di canvas.
+Ilustrasi default berada di **`public/Cheerful Blonde Anime Girl Peace Signs.png`**. PNG transparan dimuat langsung dari aset situs; mode ASCII digambar di canvas.
 
-Tombol **Tampilan** membuka pengaturan tema Krem / Gelap, ilustrasi Asli / ASCII, dan karakter Poster / Peace / Autumn. Preferensi disimpan di localStorage dengan awalan `rizi-poster-`.
+Tombol **Tampilan** membuka pengaturan tema Arang / Terang, ilustrasi Asli / ASCII, dan karakter Peace / Poster / Autumn / Eyepatch. Preferensi disimpan di localStorage dengan awalan `rizi-poster-`.
 
 Pengaturan juga menyediakan pemilihan gambar lokal. Gambar diproses di perangkat, tidak diunggah, dan pilihan file hilang setelah reload. Quote bisa dijeda atau dinavigasi manual; preferensi reduced motion menjeda rotasi secara default. Dialog bisa ditutup dengan tombol tutup atau Escape.
 
-Font DM Sans dimuat dari Google Fonts, dengan fallback sans-serif bila offline. Layout HP menggunakan scroll vertikal alami.
+Font DM Sans dan Barlow Condensed dimuat dari Google Fonts, dengan fallback lokal bila offline. Layout HP menggunakan scroll vertikal alami.
+
+## Proyek dan kontak
+
+Bagian **Proyek pilihan** menampilkan Agri-Sort AI, Rexizo Assistant, Absensi TEFA, dan AT Frontend. Agri-Sort AI dan AT Frontend memiliki tautan demo publik; semua proyek memiliki tautan repo. AI Workload Manager ditampilkan terpisah sebagai rencana proyek.
+
+Deskripsi, teknologi, dan tautan dikurasi dari repo publik [rizitakanashi-dev](https://github.com/rizitakanashi-dev) pada 21 Desember 2026. Konten statis berada di `index.html`, tanpa permintaan GitHub API saat halaman dibuka.
+
+Bagian **Kontak** memuat email, GitHub, Instagram, WhatsApp, dan username Discord dari README profil GitHub. Discord memakai tombol salin username karena tautan di profil sumber belum menggunakan ID numerik Discord. Handler salin dan pesan fallback berada di `src/main.js`; layout dan kedua tema berada di `src/style.css`.
+
+Verifikasi: `node --test tests/editorial-page.test.js` dan `npm run build`.
 
 ## Referensi desain
 
-Preview mandiri tersedia di `design-concepts/intro-preview.html`. Konteks dan metadata draft Superdesign disimpan di `.superdesign/`.
+Konsep awal tersedia di `design-concepts/`. Halaman aktif berada di `index.html`; rancangan editorial dan catatan spacing tersimpan di `docs/`.

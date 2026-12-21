@@ -9,13 +9,14 @@ const [html, css, main] = await Promise.all([
 ]);
 
 test('editorial page contains the approved portfolio sections and usable navigation', () => {
-  for (const id of ['perkenalan', 'tentang', 'rencana', 'closing-title']) {
+  for (const id of ['perkenalan', 'tentang', 'proyek', 'rencana', 'kontak', 'closing-title']) {
     assert.match(html, new RegExp(`id="${id}"`), `missing ${id} section`);
   }
   assert.match(html, /PORTOFOLIO/);
   assert.match(html, /AI Workload Manager/);
   assert.match(html, /href="#tentang"/);
-  assert.match(html, /href="#rencana"/);
+  assert.match(html, /href="#proyek"/);
+  assert.match(html, /href="#kontak"/);
 });
 
 test('editorial palette has dark and light theme tokens', () => {
