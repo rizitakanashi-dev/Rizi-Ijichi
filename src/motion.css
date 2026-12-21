@@ -17,6 +17,13 @@
 .intro-title-wrap {position:relative}
 .intro-victory,.intro-title-slice {font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(76px,19vw,300px);font-weight:800;line-height:.9;letter-spacing:-.025em;text-align:center;white-space:nowrap;margin:0;display:block}
 .intro-title-slice {position:absolute;inset:0;clip-path:inset(43% 0 33%);color:#f5a9c8;pointer-events:none;opacity:0}
+.intro-victory span {display:inline-block;opacity:1;--letter:0}
+.intro-victory span:nth-child(2) {--letter:1}
+.intro-victory span:nth-child(3) {--letter:2}
+.intro-victory span:nth-child(4) {--letter:3}
+.intro-victory span:nth-child(5) {--letter:4}
+.intro-victory span:nth-child(6) {--letter:5}
+.intro-victory span:nth-child(7) {--letter:6}
 .intro-result-footer {display:flex;justify-content:space-between;gap:24px;padding-top:20px;font-size:16px;font-weight:600;border-top:1px solid #14171a80;margin-top:16px}
 .intro-result-footer>span:last-child {font-size:14px;letter-spacing:.12em}
 .intro-bottom {bottom:clamp(35px,5vw,72px)}
@@ -28,29 +35,49 @@
 .intro-timer {position:absolute;bottom:0;left:0;height:4px;width:100%;background:#f5ce62;transform-origin:left}
 .replay-intro {display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;min-height:48px;padding:14px 0;margin-top:20px;border-top:1px solid var(--line);font-size:16px;text-align:left;font-weight:600}
 .replay-intro span {font-size:24px;color:var(--pink)}
+.idle-toggle {min-width:100px;min-height:44px;padding:8px 14px;border:1px solid var(--line);font-size:15px;font-weight:700;text-align:center}
+.idle-toggle:hover:not(:disabled) {background:var(--surface);text-decoration:none}
+.idle-toggle:disabled {cursor:not-allowed;opacity:.6}
 @media(prefers-reduced-motion:no-preference){
-  .is-playing {animation:intro-exit .45s 2.75s cubic-bezier(.7,0,.2,1) both}
-  .is-playing::backdrop {animation:intro-backdrop-exit .45s 2.75s ease-out both}
-  .is-playing .intro-plate-top {animation:plate-top .9s cubic-bezier(.16,1,.3,1) both}
-  .is-playing .intro-plate-bottom {animation:plate-bottom .9s cubic-bezier(.16,1,.3,1) both}
-  .is-playing .intro-result {animation:result-open .65s .16s cubic-bezier(.16,1,.3,1) both}
-  .is-playing .intro-victory {animation:victory-lock .65s .35s cubic-bezier(.16,1,.3,1) both}
-  .is-playing .intro-title-slice {animation:victory-slice .35s .7s steps(1) both}
-  .is-playing .intro-result-rule {animation:result-rule .7s .4s cubic-bezier(.16,1,.3,1) both}
-  .is-playing .intro-result-footer,.is-playing .intro-bottom p {animation:intro-copy .5s .7s ease-out both}
-  .is-playing .intro-timer {animation:intro-countdown 2.75s linear both}
+  .is-playing {animation:intro-exit .6s 2.55s cubic-bezier(.22,.7,.18,1) both}
+  .is-playing::backdrop {animation:intro-backdrop-exit .6s 2.55s ease-out both}
+  .is-playing .intro-plate-top {animation:plate-top 1.25s cubic-bezier(.2,.8,.2,1) both,intro-plate-drift 4s 1.25s ease-in-out infinite alternate}
+  .is-playing .intro-plate-bottom {animation:plate-bottom 1.4s cubic-bezier(.2,.8,.2,1) both,intro-plate-drift 4.6s 1.4s ease-in-out infinite alternate-reverse}
+  .is-playing .intro-result {animation:result-open .8s .1s cubic-bezier(.2,.8,.2,1) both,intro-result-drift 2.2s 1s ease-in-out infinite alternate}
+  .is-playing .intro-victory span {animation:victory-letter .65s calc(.25s + var(--letter) * .065s) cubic-bezier(.2,.85,.25,1.2) both}
+  .is-playing .intro-title-slice {animation:victory-slice .42s 1.05s steps(1) both}
+  .is-playing .intro-result-rule {animation:result-rule .8s .28s cubic-bezier(.2,.8,.2,1) both}
+  .is-playing .intro-result-footer,.is-playing .intro-bottom p {animation:intro-copy .6s .8s cubic-bezier(.2,.8,.2,1) both}
+  .is-playing .intro-bottom p {animation-delay:1s}
+  .is-playing #skip-intro {animation:intro-copy .55s 1.1s cubic-bezier(.2,.8,.2,1) both}
+  .is-playing .intro-timer {animation:intro-countdown 3.15s linear both}
   .project-preview img {transition:transform .4s cubic-bezier(.16,1,.3,1)}
   .project-preview a:hover img {transform:scale(1.025)}
-  @keyframes plate-top {from{transform:translateY(-40%) rotate(-11deg)}to{transform:translateY(0) rotate(-11deg)}}
-  @keyframes plate-bottom {from{transform:translateY(40%) rotate(-11deg)}to{transform:translateY(0) rotate(-11deg)}}
-  @keyframes result-open {from{clip-path:inset(49.8% 0)}to{clip-path:inset(0 0)}}
-  @keyframes victory-lock {from{opacity:0;transform:translateX(-55px) scaleX(1.1)}to{opacity:1;transform:translateX(0) scaleX(1)}}
-  @keyframes victory-slice {0%,100%{opacity:0;transform:translateX(0)}20%{opacity:1;transform:translateX(18px)}45%{opacity:1;transform:translateX(-10px)}70%{opacity:0;transform:translateX(4px)}}
+  .idle-running .portrait {animation:portrait-idle 5.8s ease-in-out infinite}
+  .idle-running .art[data-character=Eyepatch] .portrait {animation-name:portrait-eyepatch-idle}
+  .idle-running .spotlight {animation:spotlight-idle 7s ease-in-out infinite alternate}
+  .idle-running .spark-a {animation:spark-idle-a 4.8s ease-in-out infinite}
+  .idle-running .spark-b {animation:spark-idle-b 5.6s 1s ease-in-out infinite}
+  .idle-running .spark-c {animation:spark-idle-a 6.3s 1.5s ease-in-out infinite reverse}
+  .idle-running .poster-title {animation:poster-idle 8s ease-in-out infinite alternate}
+  @keyframes plate-top {from{transform:translateY(-52%) rotate(-14deg)}to{transform:translateY(0) rotate(-11deg)}}
+  @keyframes plate-bottom {from{transform:translateY(52%) rotate(-8deg)}to{transform:translateY(0) rotate(-11deg)}}
+  @keyframes intro-plate-drift {from{translate:0 0}to{translate:0 12px}}
+  @keyframes result-open {0%{clip-path:inset(49.8% 0);transform:translateY(-47%) scaleX(.94)}70%{clip-path:inset(0);transform:translateY(-50%) scaleX(1.015)}100%{clip-path:inset(0);transform:translateY(-50%) scaleX(1)}}
+  @keyframes victory-letter {0%{opacity:0;transform:translateY(.4em) rotate(5deg) scale(.88)}70%{opacity:1;transform:translateY(-.06em) rotate(-1.5deg) scale(1.025)}100%{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
+  @keyframes victory-slice {0%,100%{opacity:0;transform:translateX(0)}18%{opacity:1;transform:translateX(17px)}40%{opacity:1;transform:translateX(-9px)}68%{opacity:0;transform:translateX(3px)}}
+  @keyframes intro-result-drift {from{translate:0 0}to{translate:0 -7px}}
   @keyframes result-rule {from{transform:scaleX(0)}to{transform:scaleX(1)}}
   @keyframes intro-copy {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
   @keyframes intro-countdown {from{transform:scaleX(0)}to{transform:scaleX(1)}}
-  @keyframes intro-exit {from{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}to{clip-path:polygon(0 0,100% 0,100% 0,0 0)}}
+  @keyframes intro-exit {0%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:translateY(0)}55%{clip-path:polygon(0 0,100% 0,100% 65%,0 100%);transform:translateY(-1%)}100%{clip-path:polygon(0 0,100% 0,100% 0,0 24%);transform:translateY(-3%)}}
   @keyframes intro-backdrop-exit {from{opacity:1}to{opacity:0}}
+  @keyframes portrait-idle {0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-9px)}}
+  @keyframes portrait-eyepatch-idle {0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @keyframes spotlight-idle {from{transform:scale(.96);opacity:.8}to{transform:scale(1.04);opacity:1}}
+  @keyframes spark-idle-a {0%,100%{translate:0 0;rotate:-4deg;scale:.92}50%{translate:0 -8px;rotate:5deg;scale:1.04}}
+  @keyframes spark-idle-b {0%,100%{translate:0 0;rotate:0deg;opacity:.72}50%{translate:-3px -7px;rotate:12deg;opacity:1}}
+  @keyframes poster-idle {from{translate:0 0}to{translate:0 -4px}}
 }
 @media(max-width:600px){.intro-meta{font-size:14px;align-items:flex-start}.intro-meta>span:first-child{font-size:21px}.intro-meta>span:last-child{max-width:80px;text-align:right;line-height:1.5}.intro-result{padding:24px 6%}.intro-victory,.intro-title-slice{font-size:19vw}.intro-result-footer{font-size:14px;line-height:1.5;gap:12px}.intro-result-footer>span:last-child{font-size:12px;letter-spacing:.04em;white-space:nowrap}.intro-bottom{flex-wrap:wrap;gap:20px}.intro-bottom p{font-size:16px}.intro-result::before,.intro-result::after{width:8px}}
 @media(max-height:500px){.intro-meta{top:16px}.intro-bottom{bottom:18px}.intro-bottom p{font-size:14px}.intro-result{padding-block:14px}.intro-victory,.intro-title-slice{font-size:min(19vw,34dvh)}.intro-result-footer{padding-top:8px;margin-top:8px;font-size:14px}.intro-result-rule{margin-bottom:8px}}

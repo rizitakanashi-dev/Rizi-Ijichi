@@ -23,7 +23,7 @@ Font DM Sans dan Barlow Condensed dimuat dari Google Fonts, dengan fallback loka
 
 Intro **VICTORY** berdurasi 3,2 detik memakai panel diagonal dan efek teks terbelah, lalu membuka portofolio. Intro berjalan sekali per sesi tab pada kunjungan tanpa anchor; tombol **Lewati intro** dan Escape menutupnya lebih cepat. Putar ulang melalui **Tampilan → Putar ulang intro**. Preferensi reduced motion melewati intro otomatis dan menampilkan replay tanpa animasi.
 
-Animasi hero dan bagian proyek/kontak memakai Web Animations API dan IntersectionObserver, tanpa dependensi tambahan. Implementasinya berada di `src/motion.js` dan `src/motion.css`.
+Intro memakai huruf berurutan, panel yang mengayun ringan, dan wipe diagonal yang mulai memperlihatkan hero sebelum intro tertutup. Animasi idle menggerakkan ilustrasi, sorot, judul, dan aksen hero dengan tempo lambat. Jeda atau lanjutkan lewat **Tampilan → Animasi idle**; preferensi tersimpan. Idle berhenti saat hero tidak terlihat, tab tersembunyi, intro terbuka, atau reduced motion aktif. Animasi bagian proyek/kontak memakai Web Animations API dan IntersectionObserver. Implementasi berada di `src/motion.js` dan `src/motion.css` tanpa dependensi tambahan.
 
 ## Proyek dan kontak
 
