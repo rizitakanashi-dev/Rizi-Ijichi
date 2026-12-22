@@ -12,6 +12,7 @@ export function setupMotion() {
   const hero = document.querySelector('.hero');
   const haloLayer = document.querySelector('#vanta-halo');
   const lottieTarget = document.querySelector('#activity-lottie');
+  const introVideo = document.querySelector('#intro-video');
   const seenKey = 'rizi-match-intro-seen';
   let timeout;
   let replaying = false;
@@ -29,6 +30,14 @@ export function setupMotion() {
   let introAnimation;
   let heroAnimation;
   const animations = new Set();
+  const idleAnimations = new Set();
+
+  function showIntroVideo() {
+    if (introVideo?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) intro.classList.add('video-ready');
+  }
+
+  introVideo?.addEventListener('loadeddata', showIntroVideo);
+  introVideo?.addEventListener('canplay', showIntroVideo);
 
   try { idleEnabled = localStorage.getItem('rizi-poster-idle') !== 'off'; } catch {}
 
@@ -104,11 +113,37 @@ export function setupMotion() {
     }
   }
 
+  function stopIdleChoreography() {
+    for (const animation of idleAnimations) animation.cancel();
+    idleAnimations.clear();
+  }
+
+  function startIdleChoreography(active) {
+    if (!active || idleAnimations.size || preference.matches) {
+      if (!active) stopIdleChoreography();
+      return;
+    }
+    const loops = [
+      [document.querySelector('.portrait'), [{ translate: '0 0', rotate: '-1deg' }, { translate: '0 -10px', rotate: '1.2deg' }], 5600, 0],
+      [document.querySelector('.spotlight'), [{ scale: .96, opacity: .75 }, { scale: 1.06, opacity: 1 }], 7200, 0],
+      [document.querySelector('.poster-title'), [{ translate: '0 0', rotate: '-.3deg' }, { translate: '0 -6px', rotate: '.3deg' }], 8400, 300],
+      [document.querySelector('.spark-a'), [{ translate: '0 0', rotate: '-4deg', scale: .9 }, { translate: '3px -11px', rotate: '7deg', scale: 1.08 }], 4300, 100],
+      [document.querySelector('.spark-b'), [{ translate: '0 0', rotate: '0deg', scale: .85 }, { translate: '-5px -8px', rotate: '14deg', scale: 1.12 }], 5100, 700],
+      [document.querySelector('.spark-c'), [{ translate: '0 0', rotate: '4deg', scale: 1 }, { translate: '2px -9px', rotate: '-9deg', scale: .86 }], 6200, 1200],
+    ];
+    for (const [element, frames, duration, delay] of loops) {
+      if (!element?.animate) continue;
+      const animation = element.animate(frames, { duration, delay, direction: 'alternate', easing: 'cubic-bezier(.45,0,.25,1)', iterations: Infinity });
+      idleAnimations.add(animation);
+    }
+  }
+
   function syncIdle() {
     document.documentElement.classList.toggle('idle-running', idleEnabled && heroVisible && !preference.matches && !document.hidden && !intro.open);
     idleToggle.setAttribute('aria-pressed', String(idleEnabled));
     idleToggle.textContent = preference.matches ? 'Mengikuti perangkat' : idleEnabled ? 'Aktif' : 'Dijeda';
     idleToggle.disabled = preference.matches;
+    startIdleChoreography(idleEnabled && heroVisible && !preference.matches && !document.hidden && !intro.open);
     syncThirdPartyMotion();
   }
 
@@ -166,6 +201,8 @@ export function setupMotion() {
     document.documentElement.classList.remove('intro-active');
     intro.classList.remove('is-playing');
     introAnimation?.pause();
+    introVideo?.pause();
+    intro.classList.remove('video-ready');
     if (!playing) return;
     playing = false;
     if (intro.open) intro.close();
@@ -191,6 +228,16 @@ export function setupMotion() {
     page.inert = true;
     document.documentElement.classList.add('intro-active');
     intro.classList.add('is-playing');
+    if (introVideo && !preference.matches) {
+      try {
+        introVideo.pause();
+        introVideo.load();
+        introVideo.currentTime = 0;
+        introVideo.play().then(showIntroVideo).catch(() => intro.classList.remove('video-ready'));
+      } catch {
+        intro.classList.remove('video-ready');
+      }
+    }
     animeModule.then(module => {
       if (!module || !playing || !intro.open || preference.matches) return;
       try {

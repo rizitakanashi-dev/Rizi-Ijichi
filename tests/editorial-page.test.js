@@ -57,6 +57,22 @@ test('profile intro has responsive styling and a 2.8-second timeline', () => {
   assert.match(motion, /\}, 2250\)/);
 });
 
+test('intro uses a rendered Remotion video with an accessible skip control', () => {
+  assert.match(html, /<video[^>]*id="intro-video"/);
+  assert.match(html, /src="\/intro-profile\.webm"/);
+  assert.match(html, /src="\/intro-profile\.mp4"/);
+  assert.match(html, /id="skip-intro"/);
+  assert.match(motionCss, /prefers-reduced-motion:reduce\)\{\.match-intro \.intro-video\{display:none\}\}/);
+  assert.match(motionCss, /video-ready \.intro-bottom \{opacity:1;z-index:5\}/);
+});
+
+test('idle motion uses independent Web Animations choreography', () => {
+  assert.match(motion, /const idleAnimations = new Set\(\)/);
+  assert.match(motion, /iterations: Infinity/);
+  assert.match(motion, /cubic-bezier\(\.45,0,\.25,1\)/);
+  assert.match(motionCss, /\.idle-running \.portrait,\.idle-running \.art\[data-character=Eyepatch\] \.portrait[\s\S]*animation:none/);
+});
+
 test('activity animation layers have visible frame ranges and vector shapes', () => {
   assert.ok(activityAnimation.layers.length > 0);
   for (const layer of activityAnimation.layers) {

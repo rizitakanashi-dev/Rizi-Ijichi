@@ -7,6 +7,12 @@
 .match-intro {position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;margin:0;border:0;padding:clamp(24px,4vw,64px);overflow:clip;background:#14171a;color:#fffaf1;isolation:isolate}
 .match-intro::backdrop {background:#14171a}
 .match-intro:focus {outline:none}
+.intro-video {position:absolute;z-index:4;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;pointer-events:none;background:#14171a}
+.match-intro.video-ready .intro-video {opacity:1}
+.match-intro.video-ready .intro-meta,.match-intro.video-ready .intro-profile {opacity:0!important;animation:none!important}
+.match-intro.video-ready .intro-bottom {opacity:1;z-index:5}
+.match-intro.video-ready .intro-bottom p {opacity:0!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){.match-intro .intro-video{display:none}}
 .match-intro::before,.match-intro::after {content:'';position:absolute;z-index:-1;pointer-events:none;transform:rotate(-13deg)}
 .match-intro::before {top:19%;right:-12%;width:69%;height:18%;background:#f5ce62}
 .match-intro::after {top:39%;right:-13%;width:66%;height:2px;background:#f5a9c8}
@@ -47,13 +53,7 @@
   .match-intro.anime-intro.is-playing,.match-intro.anime-intro.is-playing .intro-meta,.match-intro.anime-intro.is-playing .intro-kicker,.match-intro.anime-intro.is-playing .intro-portrait-mask,.match-intro.anime-intro.is-playing #intro-title,.match-intro.anime-intro.is-playing .intro-role,.match-intro.anime-intro.is-playing .intro-bottom p,.match-intro.anime-intro.is-playing #skip-intro,.match-intro.anime-intro.is-playing .intro-timer {animation:none!important}
   .project-preview img {transition:transform .4s cubic-bezier(.16,1,.3,1)}
   .project-preview a:hover img {transform:scale(1.025)}
-  .idle-running .portrait {animation:portrait-idle 5.8s ease-in-out infinite}
-  .idle-running .art[data-character=Eyepatch] .portrait {animation-name:portrait-eyepatch-idle}
-  .idle-running .spotlight {animation:spotlight-idle 7s ease-in-out infinite alternate}
-  .idle-running .spark-a {animation:spark-idle-a 4.8s ease-in-out infinite}
-  .idle-running .spark-b {animation:spark-idle-b 5.6s 1s ease-in-out infinite}
-  .idle-running .spark-c {animation:spark-idle-a 6.3s 1.5s ease-in-out infinite reverse}
-  .idle-running .poster-title {animation:poster-idle 8s ease-in-out infinite alternate}
+  .idle-running .portrait,.idle-running .art[data-character=Eyepatch] .portrait,.idle-running .spotlight,.idle-running .spark-a,.idle-running .spark-b,.idle-running .spark-c,.idle-running .poster-title {animation:none}
   @keyframes portrait-reveal {from{clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%);translate:5vw 0}to{clip-path:polygon(18% 0,100% 0,100% 100%,0 100%);translate:0 0}}
   @keyframes profile-title {from{opacity:0;transform:translateX(-.08em) skewX(-7deg)}to{opacity:1;transform:translateX(0) skewX(0)}}
   @keyframes intro-copy {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
