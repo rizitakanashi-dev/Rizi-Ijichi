@@ -40,11 +40,14 @@ test('hero artwork reserves its dimensions and loads with high priority', () => 
   assert.match(html, /id="character-image"[^>]*width="\d+"[^>]*height="\d+"[^>]*fetchpriority="high"/);
 });
 
-test('page opens directly without an intro overlay', () => {
-  assert.doesNotMatch(html, /match-intro|intro-video|skip-intro|replay-intro|intro-profile/);
-  assert.doesNotMatch(motion, /finishIntro|playIntro|rizi-match-intro-seen/);
-  assert.doesNotMatch(motionCss, /match-intro|intro-video|intro-timer/);
-  assert.match(motion, /showHero\(\);/);
+test('gacha intro has an accessible SSR result contract', () => {
+  assert.match(html, /<dialog id="gacha-intro"[^>]*aria-labelledby="gacha-title"[^>]*aria-describedby="gacha-description"/);
+  assert.match(html, /<canvas id="gacha-canvas"[^>]*aria-hidden="true"/);
+  assert.match(html, /id="gacha-title"[^>]*>RIZI/);
+  assert.match(html, /id="gacha-description"[^>]*>AI \/ ML learner/);
+  assert.match(html, /id="skip-gacha"[^>]*>Lewati summon/);
+  assert.match(html, /id="replay-gacha"/);
+  assert.doesNotMatch(html, /intro-profile|intro-video|VICTORY/);
 });
 
 test('idle motion uses independent Web Animations choreography', () => {

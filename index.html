@@ -20,6 +20,27 @@
     </script>
   </head>
   <body>
+    <dialog id="gacha-intro" class="gacha-intro" aria-labelledby="gacha-title" aria-describedby="gacha-description">
+      <div class="gacha-stage" aria-hidden="true">
+        <canvas id="gacha-canvas" width="1440" height="960" aria-hidden="true"></canvas>
+        <div class="gacha-scan"></div>
+      </div>
+      <div class="gacha-card" aria-hidden="true">
+        <div class="gacha-card-header"><span>RIZI // SSR</span><span>RESCUE 001</span></div>
+        <img src="/Cheerful Blonde Anime Girl Peace Signs.png" width="1018" height="1546" alt="" />
+        <div class="gacha-card-footer"><strong>AI / ML LEARNER</strong><span>RARE RESULT</span></div>
+      </div>
+      <div class="gacha-result-copy">
+        <p class="gacha-kicker">SYSTEM / RESCUE PROTOCOL</p>
+        <h2 id="gacha-title">RIZI</h2>
+        <p id="gacha-description">AI / ML learner yang mengubah rasa penasaran menjadi kode.</p>
+      </div>
+      <div class="gacha-controls">
+        <p id="gacha-status" role="status">Menyiapkan summon...</p>
+        <button id="skip-gacha" type="button" autofocus>Lewati summon</button>
+      </div>
+      <div class="gacha-progress" aria-hidden="true"></div>
+    </dialog>
     <a id="skip-content" class="skip-link" href="#perkenalan">Langsung ke perkenalan</a>
     <div class="page">
       <header class="header">
@@ -132,6 +153,7 @@
         <label class="upload" for="image-input">Coba gambar dari perangkat<input id="image-input" type="file" accept="image/png,image/jpeg,image/webp" /></label>
         <p class="local-note">Gambar diproses di perangkat, tidak diunggah. Pilihan gambar lokal hilang setelah reload.</p>
         <p id="image-status" class="image-status" role="status"></p>
+        <button id="replay-gacha" class="replay-intro" type="button">Putar ulang summon <span aria-hidden="true">↗</span></button>
       </dialog>
     </div>
     <script type="module" src="/src/main.js"></script>
