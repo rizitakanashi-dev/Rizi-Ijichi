@@ -20,25 +20,6 @@
     </script>
   </head>
   <body>
-    <dialog id="match-intro" class="match-intro" aria-labelledby="intro-title" aria-describedby="intro-description">
-      <video id="intro-video" class="intro-video" width="1440" height="960" muted playsinline preload="auto" aria-hidden="true">
-        <source src="/intro-profile.webm" type="video/webm" />
-        <source src="/intro-profile.mp4" type="video/mp4" />
-      </video>
-      <div class="intro-meta"><span>Rizi@Ijichi.</span><span>PROFILE / RIZI</span></div>
-      <div class="intro-profile">
-        <div class="intro-profile-copy">
-          <p class="intro-kicker">AI / ML · LEARNER</p>
-          <h2 id="intro-title">RIZI</h2>
-          <p id="intro-description" class="intro-role">AI / ML learner<br /><strong>yang senang mengubah rasa penasaran jadi kode.</strong></p>
-        </div>
-        <div class="intro-portrait-mask" aria-hidden="true">
-          <img class="intro-portrait" src="/Cheerful Blonde Anime Girl Peace Signs.png" width="1018" height="1546" alt="" />
-        </div>
-      </div>
-      <div class="intro-bottom"><p>Ide tumbuh dari rasa penasaran.</p><button id="skip-intro" type="button" autofocus>Lewati intro <span aria-hidden="true">↗</span></button></div>
-      <div class="intro-timer" aria-hidden="true"></div>
-    </dialog>
     <a id="skip-content" class="skip-link" href="#perkenalan">Langsung ke perkenalan</a>
     <div class="page">
       <header class="header">
@@ -151,7 +132,6 @@
         <label class="upload" for="image-input">Coba gambar dari perangkat<input id="image-input" type="file" accept="image/png,image/jpeg,image/webp" /></label>
         <p class="local-note">Gambar diproses di perangkat, tidak diunggah. Pilihan gambar lokal hilang setelah reload.</p>
         <p id="image-status" class="image-status" role="status"></p>
-        <button id="replay-intro" class="replay-intro" type="button">Putar ulang intro <span aria-hidden="true">↗</span></button>
       </dialog>
     </div>
     <script type="module" src="/src/main.js"></script>

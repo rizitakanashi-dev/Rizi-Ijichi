@@ -40,37 +40,17 @@ test('hero artwork reserves its dimensions and loads with high priority', () => 
   assert.match(html, /id="character-image"[^>]*width="\d+"[^>]*height="\d+"[^>]*fetchpriority="high"/);
 });
 
-test('intro introduces the portfolio profile instead of a match result', () => {
-  assert.match(html, /<dialog id="match-intro"[^>]*aria-labelledby="intro-title"[^>]*aria-describedby="intro-description"/);
-  assert.match(html, /<h2 id="intro-title"[^>]*>RIZI<\/h2>/);
-  assert.match(html, /id="intro-description"[^>]*>AI \/ ML learner/);
-  assert.match(html, /id="skip-intro"/);
-  assert.doesNotMatch(html, /VICTORY|Ronde berikutnya/);
-});
-
-test('profile intro has responsive styling and a 2.8-second timeline', () => {
-  assert.match(motionCss, /\.intro-portrait/);
-  assert.match(motionCss, /\.intro-profile-copy/);
-  assert.match(motionCss, /@media\s*\(max-width:\s*600px\)/);
-  assert.match(motionCss, /prefers-reduced-motion:\s*no-preference/);
-  assert.match(motion, /setTimeout\(finishIntro, 2800\)/);
-  assert.match(motion, /\}, 2250\)/);
-});
-
-test('intro uses a rendered Remotion video with an accessible skip control', () => {
-  assert.match(html, /<video[^>]*id="intro-video"/);
-  assert.match(html, /src="\/intro-profile\.webm"/);
-  assert.match(html, /src="\/intro-profile\.mp4"/);
-  assert.match(html, /id="skip-intro"/);
-  assert.match(motionCss, /prefers-reduced-motion:reduce\)\{\.match-intro \.intro-video\{display:none\}\}/);
-  assert.match(motionCss, /video-ready \.intro-bottom \{opacity:1;z-index:5\}/);
+test('page opens directly without an intro overlay', () => {
+  assert.doesNotMatch(html, /match-intro|intro-video|skip-intro|replay-intro|intro-profile/);
+  assert.doesNotMatch(motion, /finishIntro|playIntro|rizi-match-intro-seen/);
+  assert.doesNotMatch(motionCss, /match-intro|intro-video|intro-timer/);
+  assert.match(motion, /showHero\(\);/);
 });
 
 test('idle motion uses independent Web Animations choreography', () => {
   assert.match(motion, /const idleAnimations = new Set\(\)/);
   assert.match(motion, /iterations: Infinity/);
   assert.match(motion, /cubic-bezier\(\.45,0,\.25,1\)/);
-  assert.match(motionCss, /\.idle-running \.portrait,\.idle-running \.art\[data-character=Eyepatch\] \.portrait[\s\S]*animation:none/);
 });
 
 test('activity animation layers have visible frame ranges and vector shapes', () => {
