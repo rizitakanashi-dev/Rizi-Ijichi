@@ -10,5 +10,11 @@
   },
   "devDependencies": {
     "vite": "^6.4.1"
+  },
+  "dependencies": {
+    "animejs": "^5.1.0",
+    "lottie-web": "^5.13.0",
+    "three": "^0.188.0",
+    "vanta": "^0.5.24"
   }
 }

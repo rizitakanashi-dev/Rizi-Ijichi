@@ -6,9 +6,10 @@ Replace the current VICTORY match-result intro with a short, anime-editorial pro
 
 ## Visual direction
 
+- Reading this as: a personal portfolio intro for visitors meeting Rizi, in an anime-editorial game-menu style, dial ENERGY 3 / RHYTHM 3 / MOTION 3.
 - Keep the full-screen charcoal backdrop and the portfolio's yellow and pink accents.
 - Make the existing anime portrait the focal point on the right at desktop sizes.
-- Set a compact `PROFILE / RIZI` label opposite the portrait, with large `RIZI` type and `AI / ML learner` as supporting copy.
+- Set a compact `PROFILE / RIZI` label opposite the portrait, with large `RIZI` type and `AI / ML learner` as supporting copy. The label anchors the composition as an identity card; the oversize name is the single focal point.
 - Use angled planes, clipped edges, and high-contrast editorial type to create a kinetic game-menu feel without battle/result language.
 - On narrow screens, stack the profile label and supporting copy while preserving a clear portrait silhouette and a reachable skip control.
 

@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, css, main] = await Promise.all([
+const [html, css, main, motion, motionCss, activityAnimation] = await Promise.all([
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/style.css', import.meta.url), 'utf8'),
   readFile(new URL('../src/main.js', import.meta.url), 'utf8'),
+  readFile(new URL('../src/motion.js', import.meta.url), 'utf8'),
+  readFile(new URL('../src/motion.css', import.meta.url), 'utf8'),
+  readFile(new URL('../src/lottie/activity.json', import.meta.url), 'utf8').then(JSON.parse),
 ]);
 
 test('editorial page contains the approved portfolio sections and usable navigation', () => {
@@ -35,4 +38,33 @@ test('all available characters are selectable and include the supplied eyepatch 
 
 test('hero artwork reserves its dimensions and loads with high priority', () => {
   assert.match(html, /id="character-image"[^>]*width="\d+"[^>]*height="\d+"[^>]*fetchpriority="high"/);
+});
+
+test('intro introduces the portfolio profile instead of a match result', () => {
+  assert.match(html, /<dialog id="match-intro"[^>]*aria-labelledby="intro-title"[^>]*aria-describedby="intro-description"/);
+  assert.match(html, /<h2 id="intro-title"[^>]*>RIZI<\/h2>/);
+  assert.match(html, /id="intro-description"[^>]*>AI \/ ML learner/);
+  assert.match(html, /id="skip-intro"/);
+  assert.doesNotMatch(html, /VICTORY|Ronde berikutnya/);
+});
+
+test('profile intro has responsive styling and a 2.8-second timeline', () => {
+  assert.match(motionCss, /\.intro-portrait/);
+  assert.match(motionCss, /\.intro-profile-copy/);
+  assert.match(motionCss, /@media\s*\(max-width:\s*600px\)/);
+  assert.match(motionCss, /prefers-reduced-motion:\s*no-preference/);
+  assert.match(motion, /setTimeout\(finishIntro, 2800\)/);
+  assert.match(motion, /\}, 2250\)/);
+});
+
+test('activity animation layers have visible frame ranges and vector shapes', () => {
+  assert.ok(activityAnimation.layers.length > 0);
+  for (const layer of activityAnimation.layers) {
+    assert.ok(layer.op > layer.ip, `${layer.nm} must have a non-empty frame range`);
+    assert.ok(layer.shapes.some(shape => shape.ty === 'gr' && shape.it.some(item => item.ty === 'el')));
+  }
+});
+
+test('reenabling idle motion resumes an already-loaded Lottie animation', () => {
+  assert.match(motion, /if\s*\(active\)\s*\{[\s\S]*?startActivity\(\);\s*activity\?\.play\(\);/);
 });

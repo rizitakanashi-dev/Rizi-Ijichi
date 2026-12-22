@@ -1,11 +1,17 @@
 import './motion.css';
+import activityAnimation from './lottie/activity.json';
+
+const animeModule = import('animejs').catch(() => null);
 
 export function setupMotion() {
   const intro = document.querySelector('#match-intro');
   const page = document.querySelector('.page');
+  const root = document.documentElement;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const idleToggle = document.querySelector('#toggle-idle');
   const hero = document.querySelector('.hero');
+  const haloLayer = document.querySelector('#vanta-halo');
+  const lottieTarget = document.querySelector('#activity-lottie');
   const seenKey = 'rizi-match-intro-seen';
   let timeout;
   let replaying = false;
@@ -14,15 +20,96 @@ export function setupMotion() {
   let observer;
   let heroVisible = false;
   let idleEnabled = true;
+  let halo;
+  let haloLoading;
+  let haloModule;
+  let activity;
+  let lottieModule;
+  let lottieLoading;
+  let introAnimation;
+  let heroAnimation;
   const animations = new Set();
 
   try { idleEnabled = localStorage.getItem('rizi-poster-idle') !== 'off'; } catch {}
+
+  function haloOptions(THREE) {
+    const light = root.dataset.theme === 'light';
+    return {
+      THREE,
+      baseColor: light ? 0x9e315d : 0xf5ce62,
+      color2: light ? 0x735511 : 0xf5a9c8,
+      backgroundColor: light ? 0xfffaf1 : 0x202226,
+      backgroundAlpha: 0,
+      amplitudeFactor: .35,
+      ringFactor: .65,
+      rotationFactor: .45,
+      size: 1.15,
+      speed: .22,
+      mouseControls: false,
+      touchControls: false,
+      gyroControls: false,
+      minHeight: 200,
+      minWidth: 200,
+    };
+  }
+
+  function startHalo() {
+    if (halo || haloLoading || !haloLayer || !heroVisible || preference.matches || document.hidden || !idleEnabled || innerWidth < 700 || !window.WebGLRenderingContext) return;
+    haloLoading = Promise.all([import('three'), import('vanta/src/vanta.halo.js')])
+      .then(([three, vanta]) => {
+        haloModule = { THREE: three, HALO: vanta.default };
+        if (preference.matches || document.hidden || !heroVisible || !idleEnabled || innerWidth < 700) return;
+        halo = haloModule.HALO({ el: haloLayer, ...haloOptions(haloModule.THREE) });
+        if (!halo?.renderer?.domElement) {
+          halo?.destroy?.();
+          halo = null;
+          haloLayer.hidden = true;
+        }
+      })
+      .catch(() => { haloLayer.hidden = true; })
+      .finally(() => { haloLoading = null; });
+  }
+
+  function startActivity() {
+    if (activity || lottieLoading || !lottieTarget || preference.matches || !heroVisible || document.hidden || !idleEnabled) return;
+    lottieLoading = (lottieModule ? Promise.resolve(lottieModule) : import('lottie-web'))
+      .then(module => {
+        lottieModule = module.default || module;
+        if (preference.matches || document.hidden || !heroVisible || !idleEnabled) return;
+        activity = lottieModule.loadAnimation({
+          container: lottieTarget,
+          renderer: 'svg',
+          loop: true,
+          autoplay: false,
+          animationData: activityAnimation,
+        });
+        activity.addEventListener('data_failed', () => { lottieTarget.hidden = true; });
+        if (preference.matches || document.hidden || !heroVisible || !idleEnabled) activity.pause();
+        else activity.play();
+      })
+      .catch(() => { lottieTarget.hidden = true; })
+      .finally(() => { lottieLoading = null; });
+  }
+
+  function syncThirdPartyMotion() {
+    const active = idleEnabled && heroVisible && !preference.matches && !document.hidden && !intro.open;
+    if (active) {
+      startHalo();
+      startActivity();
+      activity?.play();
+    } else {
+      activity?.pause();
+      halo?.destroy();
+      halo = null;
+    }
+  }
 
   function syncIdle() {
     document.documentElement.classList.toggle('idle-running', idleEnabled && heroVisible && !preference.matches && !document.hidden && !intro.open);
     idleToggle.setAttribute('aria-pressed', String(idleEnabled));
     idleToggle.textContent = preference.matches ? 'Mengikuti perangkat' : idleEnabled ? 'Aktif' : 'Dijeda';
     idleToggle.disabled = preference.matches;
+    syncThirdPartyMotion();
   }
 
   idleToggle.addEventListener('click', () => {
@@ -49,18 +136,21 @@ export function setupMotion() {
 
   function showHero() {
     if (location.hash && location.hash !== '#perkenalan') return;
-    animate(document.querySelector('.poster-title'), [
-      { opacity: .3, transform: 'translateY(24px) scale(.97)' },
-      { opacity: 1, transform: 'translateY(0) scale(1)' },
-    ], { duration: 1000, easing: 'cubic-bezier(.16,1,.3,1)' });
-    animate(document.querySelector('.art'), [
-      { opacity: .7, transform: 'translateY(16px) scale(1.015)' },
-      { opacity: 1, transform: 'translateY(0) scale(1)' },
-    ], { duration: 1100, easing: 'cubic-bezier(.16,1,.3,1)' });
-    for (const [index, selector] of ['.hero-intro', '.hero-rail'].entries()) {
-      animate(document.querySelector(selector), [
-        { opacity: .4, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' },
-      ], { duration: 800, delay: 80 + index * 90, fill: 'backwards', easing: 'cubic-bezier(.16,1,.3,1)' });
+    function playHeroTimeline({ createTimeline }) {
+      heroAnimation?.pause();
+      heroAnimation = createTimeline({ defaults: { ease: 'out(4)' } });
+      heroAnimation
+        .add('.poster-title', { opacity: [.3, 1], translateY: [24, 0], scale: [.97, 1], duration: 1000 })
+        .add('.art', { opacity: [.7, 1], translateY: [16, 0], scale: [1.015, 1], duration: 1100 }, 0)
+        .add('.hero-intro', { opacity: [.4, 1], translateY: [12, 0], duration: 800 }, 80)
+        .add('.hero-rail', { opacity: [.4, 1], translateY: [12, 0], duration: 800 }, 170);
+    }
+    animeModule.then(module => {
+      if (module && !preference.matches) playHeroTimeline(module);
+      else if (!module) fallbackHero();
+    });
+    function fallbackHero() {
+      animate(document.querySelector('.poster-title'), [{ opacity: .3, transform: 'translateY(24px) scale(.97)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 1000, easing: 'cubic-bezier(.16,1,.3,1)' });
     }
   }
 
@@ -75,6 +165,7 @@ export function setupMotion() {
     page.inert = false;
     document.documentElement.classList.remove('intro-active');
     intro.classList.remove('is-playing');
+    introAnimation?.pause();
     if (!playing) return;
     playing = false;
     if (intro.open) intro.close();
@@ -94,14 +185,45 @@ export function setupMotion() {
     playing = true;
     document.querySelector('#settings').close();
     intro.classList.remove('is-playing');
+    intro.classList.remove('anime-intro');
+    introAnimation?.revert?.();
     intro.showModal();
     page.inert = true;
     document.documentElement.classList.add('intro-active');
     intro.classList.add('is-playing');
+    animeModule.then(module => {
+      if (!module || !playing || !intro.open || preference.matches) return;
+      try {
+        const { createTimeline } = module;
+        intro.classList.add('anime-intro');
+        introAnimation = createTimeline({ defaults: { ease: 'out(4)' } });
+        introAnimation
+          .add('.intro-meta', { opacity: [0, 1], translateY: [-12, 0], duration: 350 })
+          .add('.intro-kicker', { opacity: [0, 1], translateY: [8, 0], duration: 400 }, 120)
+          .add('.intro-portrait-mask', {
+            clipPath: ['polygon(100% 0,100% 0,100% 100%,100% 100%)', 'polygon(18% 0,100% 0,100% 100%,0 100%)'],
+            translateX: ['5vw', 0],
+            duration: 850,
+          }, 120)
+          .add('#intro-title', { opacity: [0, 1], translateX: ['-.08em', 0], skewX: [-7, 0], duration: 700 }, 350)
+          .add('.intro-role', { opacity: [0, 1], translateY: [8, 0], duration: 550 }, 620)
+          .add('.intro-bottom p', { opacity: [0, 1], translateY: [8, 0], duration: 450 }, 780)
+          .add('#skip-intro', { opacity: [0, 1], translateY: [8, 0], duration: 450 }, 900)
+          .add('.intro-timer', { scaleX: [0, 1], duration: 2800 }, 0)
+          .add(intro, {
+            clipPath: ['polygon(0 0,100% 0,100% 100%,0 100%)', 'polygon(0 0,100% 0,100% 0,0 24%)'],
+            translateY: ['0%', '-3%'],
+            duration: 550,
+            ease: 'inOut(3)',
+          }, 2250)
+          .call(startHero, 2250)
+          .play();
+      } catch { intro.classList.remove('anime-intro'); }
+    });
     syncIdle();
     document.querySelector('#skip-intro').textContent = preference.matches ? 'Masuk portofolio' : 'Lewati intro ↗';
     try { sessionStorage.setItem(seenKey, '1'); } catch {}
-    if (!preference.matches) timeout = setTimeout(finishIntro, 3200);
+    if (!preference.matches) timeout = setTimeout(finishIntro, 2800);
   }
 
   intro.addEventListener('close', () => { if (!intro.open) finishIntro(); });
@@ -117,11 +239,20 @@ export function setupMotion() {
     syncIdle();
     if (!preference.matches) return;
     if (intro.open) finishIntro();
+    introAnimation?.pause();
+    activity?.destroy();
+    activity = null;
+    halo?.destroy();
+    halo = null;
     observer?.disconnect();
     for (const animation of animations) animation.cancel();
     animations.clear();
   });
   window.addEventListener('pagehide', finishIntro);
+  new MutationObserver(() => {
+    if (!haloModule || !halo) return;
+    halo.setOptions(haloOptions(haloModule.THREE));
+  }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
   let seen = false;
   try { seen = sessionStorage.getItem(seenKey) === '1'; } catch {}
