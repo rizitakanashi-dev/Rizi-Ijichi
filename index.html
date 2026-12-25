@@ -22,24 +22,28 @@
   <body>
     <dialog id="gacha-intro" class="gacha-intro" aria-labelledby="gacha-title" aria-describedby="gacha-description">
       <div class="gacha-stage" aria-hidden="true">
-        <canvas id="gacha-canvas" width="1440" height="960" aria-hidden="true"></canvas>
+        <canvas id="gacha-canvas" width="1" height="1" aria-hidden="true"></canvas>
         <div class="gacha-scan"></div>
       </div>
-      <div class="gacha-card" aria-hidden="true">
+      <div class="gacha-layout">
+      <div class="gacha-card-slot" aria-hidden="true"><div class="gacha-card">
         <div class="gacha-card-header"><span>RIZI // SSR</span><span>RESCUE 001</span></div>
         <img src="/Cheerful Blonde Anime Girl Peace Signs.png" width="1018" height="1546" alt="" />
         <div class="gacha-card-footer"><strong>AI / ML LEARNER</strong><span>RARE RESULT</span></div>
-      </div>
+      </div></div>
       <div class="gacha-result-copy">
         <p class="gacha-kicker">SYSTEM / RESCUE PROTOCOL</p>
         <h2 id="gacha-title">RIZI</h2>
         <p id="gacha-description">AI / ML learner yang mengubah rasa penasaran menjadi kode.</p>
+      </div>
       </div>
       <div class="gacha-controls">
         <p id="gacha-status" role="status">Menyiapkan summon...</p>
         <button id="skip-gacha" type="button" autofocus>Lewati summon</button>
       </div>
       <div class="gacha-progress" aria-hidden="true"></div>
+      <div class="gacha-curtain gacha-curtain-a" aria-hidden="true"></div>
+      <div class="gacha-curtain gacha-curtain-b" aria-hidden="true"></div>
     </dialog>
     <a id="skip-content" class="skip-link" href="#perkenalan">Langsung ke perkenalan</a>
     <div class="page">
@@ -58,7 +62,7 @@
           <div class="poster-title" aria-hidden="true">PORTOFOLIO</div>
           <div class="hero-intro">
             <p class="hello">Hei, kenalan dulu.</p>
-            <h1 id="heading">Aku <span>Rizi.</span></h1>
+            <h1 id="heading" tabindex="-1">Aku <span>Rizi.</span></h1>
             <p class="intro-focus">Suka ngulik AI &amp;<br />machine learning.</p>
             <p class="intro-copy">Lagi membangun pemahaman dari dasar, sambil mencari cara untuk mewujudkan ide lewat kode.</p>
             <a id="hero-about-link" class="text-link" href="#tentang">Sedikit tentangku <span aria-hidden="true">↗</span></a>
@@ -87,6 +91,7 @@
         </section>
         <section id="proyek" class="project" aria-labelledby="project-heading">
           <div class="section-head"><h2 id="project-heading">Proyek<br /><span>pilihan.</span></h2><a class="all-projects" href="https://github.com/rizitakanashi-dev?tab=repositories">Semua repo di GitHub <span aria-hidden="true">↗</span></a></div>
+        <div class="project-scene">
           <article class="project-sheet" aria-labelledby="agrisort-title">
             <div class="project-feature-copy">
               <div class="project-title"><h3 id="agrisort-title">Agri-Sort AI.</h3><p>Quality control &amp; smart pricing hortikultura</p></div>
@@ -98,6 +103,7 @@
             </div>
             <figure class="project-preview"><a href="https://steampreneur-agri-sort-ai.vercel.app" aria-label="Lihat situs Agri-Sort AI"><img src="/agri-sort-preview.webp" width="1200" height="800" alt="Tampilan beranda Agri-Sort AI dengan perkenalan analitik panen dan pratinjau dashboard" loading="lazy" decoding="async" /></a><figcaption>Computer vision <span>Pratinjau situs Agri-Sort AI</span></figcaption></figure>
           </article>
+        </div>
           <div class="project-list">
             <article class="project-row project-rexizo" aria-labelledby="rexizo-title">
               <div class="project-row-heading"><h3 id="rexizo-title">Rexizo <br />Assistant</h3><p class="project-category">Asisten AI / Python &amp; computer vision</p></div>

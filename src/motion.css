@@ -1,3 +1,4 @@
+@import './project-morph.css';
 .vanta-halo {position:absolute;z-index:-3;inset:0;overflow:hidden;pointer-events:none;opacity:.2;mix-blend-mode:screen}
 .vanta-halo[hidden] {display:none}
 .vanta-halo canvas {position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block}
