@@ -1,3 +1,7 @@
+> **Superseded (2026-12-25):** the single-scene project morph has been replaced
+> by the five-stage bento board after the hero. See `README.md`,
+> `src/bento-scroll.js`, and `src/bento.css`. This document is kept as history.
+
 # Native-scroll project morph
 
 ## Approved direction

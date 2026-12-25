@@ -1,4 +1,4 @@
-@import './project-morph.css';
+@import './bento.css';
 .vanta-halo {position:absolute;z-index:-3;inset:0;overflow:hidden;pointer-events:none;opacity:.2;mix-blend-mode:screen}
 .vanta-halo[hidden] {display:none}
 .vanta-halo canvas {position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block}
@@ -7,7 +7,3 @@
 .idle-toggle {min-width:100px;min-height:44px;padding:8px 14px;border:1px solid var(--line);font-size:15px;font-weight:700;text-align:center}
 .idle-toggle:hover:not(:disabled) {background:var(--surface);text-decoration:none}
 .idle-toggle:disabled {cursor:not-allowed;opacity:.6}
-@media(prefers-reduced-motion:no-preference){
-  .project-preview img {transition:transform .4s cubic-bezier(.16,1,.3,1)}
-  .project-preview a:hover img {transform:scale(1.025)}
-}

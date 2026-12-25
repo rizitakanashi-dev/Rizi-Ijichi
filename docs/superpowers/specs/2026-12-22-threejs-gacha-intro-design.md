@@ -1,3 +1,8 @@
+> **Superseded (2026-12-25):** the gacha intro has been removed at the owner's
+> request. The portfolio now opens directly on the hero and uses the five-stage
+> native-scroll bento board described in `README.md`, implemented in
+> `src/bento-scroll.js` and `src/bento.css`. This document is kept as history.
+
 # Three.js SSR Gacha Intro Design
 
 ## Goal

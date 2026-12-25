@@ -1,18 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { getGachaPhases } from '../src/gacha-timeline.js';
+import { access, readFile } from 'node:fs/promises';
+import { BENTO_LAYOUTS, easeBento, morphProgress } from '../src/bento-scroll.js';
 
-const [html, css, main, motion, motionCss, activityAnimation, gachaSource] = await Promise.all([
+const [html, css, main, motion, motionCss, bentoScroll, bentoCss, activityAnimation] = await Promise.all([
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/style.css', import.meta.url), 'utf8'),
   readFile(new URL('../src/main.js', import.meta.url), 'utf8'),
   readFile(new URL('../src/motion.js', import.meta.url), 'utf8'),
   readFile(new URL('../src/motion.css', import.meta.url), 'utf8'),
+  readFile(new URL('../src/bento-scroll.js', import.meta.url), 'utf8'),
+  readFile(new URL('../src/bento.css', import.meta.url), 'utf8'),
   readFile(new URL('../src/lottie/activity.json', import.meta.url), 'utf8').then(JSON.parse),
-  readFile(new URL('../src/gacha-intro.js', import.meta.url), 'utf8').catch(() => ''),
 ]);
-const morphCss = await readFile(new URL('../src/project-morph.css', import.meta.url), 'utf8').catch(() => '');
+
+const TILE_KEYS = [
+  'about-intro', 'about-story', 'learning', 'portrait',
+  'agri-visual', 'agri-copy',
+  'rexizo', 'absensi',
+  'frontend', 'planned',
+  'contact-intro', 'contact-details', 'quote',
+];
+const STAGE_NAMES = ['Tentang', 'Agri-Sort AI', 'Rexizo & Absensi', 'AT Frontend & Rencana', 'Kontak'];
 
 test('editorial page contains the approved portfolio sections and usable navigation', () => {
   for (const id of ['perkenalan', 'tentang', 'proyek', 'rencana', 'kontak', 'closing-title']) {
@@ -23,12 +32,25 @@ test('editorial page contains the approved portfolio sections and usable navigat
   assert.match(html, /href="#tentang"/);
   assert.match(html, /href="#proyek"/);
   assert.match(html, /href="#kontak"/);
+  assert.match(html, /https:\/\/steampreneur-agri-sort-ai\.vercel\.app/);
+  assert.match(html, /https:\/\/at-frontend-opal\.vercel\.app/);
+});
+
+test('gacha intro and project morph are gone from markup, styles, and runtime sources', async () => {
+  for (const source of [html, css, main, motion, motionCss, bentoScroll, bentoCss]) {
+    assert.doesNotMatch(source, /gacha|summon|project-morph|project-sheet|project-scene|replay-gacha/i);
+  }
+  assert.doesNotMatch(html, /<dialog[^>]*id="(?!settings")/);
+  for (const removed of ['gacha-intro.js', 'gacha-intro.css', 'gacha-timeline.js', 'project-morph.css']) {
+    await assert.rejects(access(new URL(`../src/${removed}`, import.meta.url)), `${removed} must stay removed`);
+  }
 });
 
 test('editorial palette has dark and light theme tokens', () => {
+  assert.match(html, /<html[^>]*data-theme="dark"/);
   assert.match(css, /--bg:\s*#202226/i);
-  assert.match(css, /data-theme=dark/);
-  assert.match(css, /data-theme=light/);
+  assert.match(css, /:root\[data-theme=light\]/);
+  assert.match(css, /--bg:\s*#fffaf1/i);
 });
 
 test('all available characters are selectable and include the supplied eyepatch art', () => {
@@ -43,50 +65,110 @@ test('hero artwork reserves its dimensions and loads with high priority', () => 
   assert.match(html, /id="character-image"[^>]*width="\d+"[^>]*height="\d+"[^>]*fetchpriority="high"/);
 });
 
-test('gacha intro has an accessible SSR result contract', () => {
-  assert.match(html, /<dialog id="gacha-intro"[^>]*aria-labelledby="gacha-title"[^>]*aria-describedby="gacha-description"/);
-  assert.match(html, /<canvas id="gacha-canvas"[^>]*aria-hidden="true"/);
-  assert.match(html, /id="gacha-title"[^>]*>RIZI/);
-  assert.match(html, /id="gacha-description"[^>]*>AI \/ ML learner/);
-  assert.match(html, /id="skip-gacha"[^>]*>Lewati summon/);
-  assert.match(html, /id="replay-gacha"/);
-  assert.match(html, /class="gacha-curtain gacha-curtain-a"/);
-  assert.match(html, /class="gacha-curtain gacha-curtain-b"/);
-  assert.doesNotMatch(html, /intro-profile|intro-video|VICTORY/);
+test('settings dialog keeps theme, illustration, character, idle, and local upload controls', () => {
+  assert.match(html, /<dialog id="settings" aria-labelledby="settings-title">/);
+  for (const id of ['theme-select', 'mode-select', 'character-select', 'toggle-idle', 'image-input', 'close-settings']) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /id="theme-select"[^>]*>.*?<option value="dark">Arang<\/option><option value="light">Terang<\/option>/);
 });
 
-test('gacha renderer is dynamic, capped, and cleans up', () => {
-  assert.match(gachaSource, /import\('three'\)/);
-  assert.match(gachaSource, /Math\.min\(window\.devicePixelRatio, 1\.5\)/);
-  assert.match(gachaSource, /renderer\.dispose\(\)/);
-  assert.match(gachaSource, /cancelAnimationFrame/);
-  assert.match(gachaSource, /rizi-gacha-intro-seen/);
-  assert.match(gachaSource, /prefers-reduced-motion/);
+test('bento markup keeps all portfolio sections inside one scroll wrapper', () => {
+  assert.match(html, /<section class="bento-scroll"[^>]*>\s*<div class="bento-sticky">/);
+  assert.match(html, /class="bento-chrome" aria-hidden="true"/);
+  assert.match(html, /class="bento-state"><b class="bento-step">01<\/b><span>\/ 05<\/span>/);
+  assert.match(html, /class="bento-board"/);
+  assert.match(html, /class="bento-progress" aria-hidden="true"><i><\/i><\/div>/);
+  const tiles = [...html.matchAll(/data-tile="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(tiles, TILE_KEYS);
+  const layoutKeys = new Set(BENTO_LAYOUTS.flatMap(layout => Object.keys(layout)));
+  assert.deepEqual([...layoutKeys].sort(), [...TILE_KEYS].sort());
+  for (const key of TILE_KEYS) {
+    assert.match(html, new RegExp(`data-tile="${key}"`), `missing tile ${key}`);
+  }
 });
 
-test('gacha reveal stays visible before the final handoff', () => {
-  assert.deepEqual(getGachaPhases(.1), { charging: false, revealed: false, handoff: false });
-  assert.deepEqual(getGachaPhases(350 / 2600), { charging: true, revealed: false, handoff: false });
-  assert.deepEqual(getGachaPhases(950 / 2600), { charging: true, revealed: true, handoff: false });
-  assert.deepEqual(getGachaPhases(.7), { charging: true, revealed: true, handoff: false });
-  assert.deepEqual(getGachaPhases(2150 / 2600), { charging: true, revealed: true, handoff: true });
+test('bento layouts form five non-overlapping stages on a 12 by 12 board', () => {
+  assert.equal(BENTO_LAYOUTS.length, 5);
+  for (const [index, layout] of BENTO_LAYOUTS.entries()) {
+    const occupied = new Set();
+    for (const [key, [column, row, width, height]] of Object.entries(layout)) {
+      assert.ok(column >= 0 && row >= 0 && width > 0 && height > 0, `${key} has positive grid bounds`);
+      assert.ok(column + width <= 12 && row + height <= 12, `${key} fits the 12 x 12 board`);
+      for (let x = column; x < column + width; x += 1) {
+        for (let y = row; y < row + height; y += 1) {
+          const cell = `${x}:${y}`;
+          assert.equal(occupied.has(cell), false, `${key} overlaps another tile at stage ${index + 1}`);
+          occupied.add(cell);
+        }
+      }
+    }
+    assert.equal(occupied.size, 144, `stage ${index + 1} fills the board`);
+  }
 });
 
-test('project morph keeps the current project sheet inside a native-scroll scene', () => {
-  assert.match(html, /<div class="project-scene"[^>]*>\s*<article class="project-sheet"/);
-  assert.match(morphCss, /animation-timeline:\s*--agri-scene/);
-  assert.match(morphCss, /prefers-reduced-motion:\s*no-preference/);
-  assert.match(morphCss, /@supports\s*\(animation-timeline:\s*view\(\)\)/);
-  assert.doesNotMatch(morphCss, /scroll-snap|preventDefault|addEventListener\(['"]wheel/);
-  assert.doesNotMatch(motion, /project-sheet/);
+test('bento easing holds stage boundaries and settles symmetrically', () => {
+  assert.equal(easeBento(0), 0);
+  assert.equal(easeBento(1), 1);
+  assert.ok(Math.abs(easeBento(.5) - .5) < 1e-9);
+  assert.ok(Math.abs(easeBento(.25) + easeBento(.75) - 1) < 1e-6);
+  let previous = -1;
+  for (let i = 0; i <= 40; i += 1) {
+    const value = easeBento(i / 40);
+    assert.ok(value >= previous - 1e-9, 'easing must be monotonic');
+    previous = value;
+  }
+  for (const t of [0, .05, .16]) assert.equal(morphProgress(t), 0, `hold at ${t}`);
+  for (const t of [.84, .95, 1]) assert.equal(morphProgress(t), 1, `settle at ${t}`);
+  assert.ok(Math.abs(morphProgress(.5) - easeBento(.5)) < 1e-9);
+  assert.ok(morphProgress(.3) < morphProgress(.5) && morphProgress(.5) < morphProgress(.7));
 });
 
-test('motion coordinator wires gacha state to hero and idle motion', () => {
-  assert.match(motion, /import \{ setupGachaIntro \} from '\.\/gacha-intro\.js'/);
-  assert.match(motion, /setupGachaIntro\(/);
-  assert.match(motion, /onReveal: showHero/);
-  assert.match(motion, /!gachaOpen/);
-  assert.match(motion, /shouldPlayInitial\(\)/);
+test('bento CSS is static by default and only pins the board for no-preference motion', () => {
+  assert.match(bentoCss, /^@media\s*\(prefers-reduced-motion:\s*no-preference\)/);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s*\{[^}]*height:\s*calc\(var\(--bento-stages,\s*5\)\s*\*\s*80svh\)[^}]*overflow-anchor:\s*none/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-sticky\s*\{[^}]*position:\s*sticky[^}]*height:\s*100svh/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\s*\{[^}]*position:\s*absolute/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-board\s*\{[^}]*overflow:\s*clip/s);
+  assert.doesNotMatch(bentoCss, /scroll-snap|scrollbar-width|::-webkit-scrollbar/);
+  assert.doesNotMatch(css, /scroll-snap/);
+  assert.match(css, /\.bento-board\s*\{[^}]*display:\s*grid/s);
+  assert.match(css, /\.bento-chrome,\.bento-progress\s*\{\s*display:\s*none/);
+  assert.match(css, /\.bento-tile\s*\{[^}]*position:\s*relative/s);
+  assert.match(css, /\.bento-tile\[data-tile="portrait"\]\s*\{\s*display:\s*none\s*\}/);
+});
+
+test('bento controller uses native passive scroll, desktop gating, inert cleanup, and no input interception', () => {
+  assert.match(bentoScroll, /const DESKTOP_QUERY = '\(min-width: 1100px\) and \(min-height: 650px\)'/);
+  assert.match(bentoScroll, /addEventListener\('scroll',\s*scheduleRender,\s*\{\s*passive:\s*true/);
+  assert.match(bentoScroll, /CSS\.supports\('height',\s*'100svh'\)/);
+  assert.match(bentoScroll, /'inert' in HTMLElement\.prototype/);
+  assert.match(bentoScroll, /ResizeObserver/);
+  assert.match(bentoScroll, /reducedMotion\.matches \|\| !desktop\.matches/);
+  assert.match(bentoScroll, /reducedMotion\.addEventListener\('change',\s*syncMode/);
+  assert.match(bentoScroll, /desktop\.addEventListener\('change',\s*syncMode/);
+  assert.match(bentoScroll, /controller\.abort\(\)/);
+  assert.match(bentoScroll, /cancelAnimationFrame/);
+  assert.match(bentoScroll, /history\.replaceState/);
+  assert.match(bentoScroll, /addEventListener\('hashchange'/);
+  assert.match(bentoScroll, /addEventListener\('pageshow'/);
+  assert.match(bentoScroll, /tile\.inert = true/);
+  assert.match(bentoScroll, /tile\.inert = false/);
+  assert.doesNotMatch(bentoScroll, /['"](?:wheel|mousewheel|touchstart|touchmove|touchend|keydown|keyup|keypress)['"]/);
+  assert.doesNotMatch(bentoScroll, /setInterval\(|setTimeout\(/);
+  assert.match(bentoScroll, /'#tentang':\s*0,\s*'#proyek':\s*1,\s*'#rencana':\s*3,\s*'#kontak':\s*4/);
+  for (const name of STAGE_NAMES) assert.match(bentoScroll, new RegExp(`'${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
+  assert.doesNotMatch(motion, /project-sheet|gacha/);
+});
+
+test('motion coordinator wires hero idle motion to the bento scroll controller', () => {
+  assert.match(motion, /import \{ setupBentoScroll \} from '\.\/bento-scroll\.js'/);
+  assert.match(motion, /setupBentoScroll\(\)/);
+  assert.match(motion, /idleAnimations/);
+  assert.match(motion, /vanta-halo/);
+  assert.match(motion, /activity-lottie/);
+  assert.doesNotMatch(motion, /shouldPlayInitial|gachaOpen|onReveal/);
+  assert.match(motionCss, /@import '\.\/bento\.css'/);
 });
 
 test('idle motion uses independent Web Animations choreography', () => {

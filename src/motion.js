@@ -1,6 +1,6 @@
 import './motion.css';
 import activityAnimation from './lottie/activity.json';
-import { setupGachaIntro } from './gacha-intro.js';
+import { setupBentoScroll } from './bento-scroll.js';
 
 const animeModule = import('animejs').catch(() => null);
 
@@ -12,9 +12,7 @@ export function setupMotion() {
   const hero = document.querySelector('.hero');
   const haloLayer = document.querySelector('#vanta-halo');
   const lottieTarget = document.querySelector('#activity-lottie');
-  let observer;
   let heroVisible = false;
-  let gachaOpen = false;
   let idleEnabled = true;
   let halo;
   let haloLoading;
@@ -88,7 +86,7 @@ export function setupMotion() {
   }
 
   function syncThirdPartyMotion() {
-    const active = idleEnabled && heroVisible && !gachaOpen && !preference.matches && !document.hidden;
+    const active = idleEnabled && heroVisible && !preference.matches && !document.hidden;
     if (active) {
       startHalo();
       startActivity();
@@ -126,11 +124,12 @@ export function setupMotion() {
   }
 
   function syncIdle() {
-    document.documentElement.classList.toggle('idle-running', idleEnabled && heroVisible && !gachaOpen && !preference.matches && !document.hidden);
+    const active = idleEnabled && heroVisible && !preference.matches && !document.hidden;
+    document.documentElement.classList.toggle('idle-running', active);
     idleToggle.setAttribute('aria-pressed', String(idleEnabled));
     idleToggle.textContent = preference.matches ? 'Mengikuti perangkat' : idleEnabled ? 'Aktif' : 'Dijeda';
     idleToggle.disabled = preference.matches;
-    startIdleChoreography(idleEnabled && heroVisible && !gachaOpen && !preference.matches && !document.hidden);
+    startIdleChoreography(active);
     syncThirdPartyMotion();
   }
 
@@ -181,7 +180,6 @@ export function setupMotion() {
     activity = null;
     halo?.destroy();
     halo = null;
-    observer?.disconnect();
     for (const animation of animations) animation.cancel();
     animations.clear();
   });
@@ -190,35 +188,9 @@ export function setupMotion() {
     halo.setOptions(haloOptions(haloModule.THREE));
   }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
-  const gachaIntro = setupGachaIntro({
-    preference,
-    onStateChange: open => {
-      gachaOpen = open;
-      syncIdle();
-    },
-    onReveal: showHero,
-  });
   window.addEventListener('pageshow', event => { if (event.persisted) syncIdle(); });
+  syncIdle();
+  showHero();
+  setupBentoScroll();
 
-  if (gachaIntro.shouldPlayInitial()) {
-    gachaIntro.play();
-    syncIdle();
-  } else {
-    syncIdle();
-    showHero();
-  }
-
-  if (preference.matches || !('IntersectionObserver' in window)) return;
-  observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      observer.unobserve(entry.target);
-      if (entry.target.contains(document.activeElement)) continue;
-      animate(entry.target, [
-        { clipPath: 'inset(0 0 22% 0)', opacity: .4, transform: 'translateY(18px)' },
-        { clipPath: 'inset(0 0 0% 0)', opacity: 1, transform: 'translateY(0)' },
-      ], { duration: 600, easing: 'cubic-bezier(.16,1,.3,1)' });
-    }
-  }, { threshold: .08 });
-  document.querySelectorAll('.section-head, .project-row, .contact-intro').forEach(element => observer.observe(element));
 }
