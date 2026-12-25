@@ -1,6 +1,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .bento-scroll.bento-active {
-    height: calc(var(--bento-stages, 6) * 80svh);
+    height: calc(100svh + (var(--bento-stages, 6) - 1) * 60svh);
     border-bottom: 0;
     overflow-anchor: none;
   }
@@ -20,8 +20,6 @@
 
   .bento-scroll.bento-active .home-frame {
     width: 100%;
-    transform-origin: 50% 0;
-    will-change: transform;
   }
 
   .bento-scroll.bento-active .bento-panel {
@@ -91,8 +89,66 @@
     height: 0;
     border-radius: 18px;
     contain: layout paint;
-    will-change: transform, width, height;
+    transform-origin: center;
+    will-change: transform, opacity;
     pointer-events: auto;
+  }
+
+  .bento-scroll.bento-active .bento-tile > * {
+    --stagger: 0;
+    --child-in: clamp(0, calc((var(--content-reveal, 1) - var(--stagger)) * 2.4), 1);
+    opacity: var(--child-in);
+    translate: 0 calc((1 - var(--child-in)) * 18px);
+  }
+
+  .bento-scroll.bento-active .bento-tile > :nth-child(2) { --stagger: .12; }
+  .bento-scroll.bento-active .bento-tile > :nth-child(3) { --stagger: .24; }
+  .bento-scroll.bento-active .bento-tile > :nth-child(4) { --stagger: .34; }
+  .bento-scroll.bento-active .bento-tile > :nth-child(5) { --stagger: .42; }
+  .bento-scroll.bento-active .bento-tile > :nth-child(6) { --stagger: .5; }
+
+  .bento-scroll.bento-active .bento-tile > :nth-child(even) {
+    translate: calc((1 - var(--child-in)) * 12px) calc((1 - var(--child-in)) * 16px);
+  }
+
+  .bento-scroll.bento-active .project-tech,
+  .bento-scroll.bento-active .project-actions,
+  .bento-scroll.bento-active .contact-links,
+  .bento-scroll.bento-active .quote-area {
+    opacity: 1;
+    translate: 0;
+  }
+
+  .bento-scroll.bento-active .project-tech li,
+  .bento-scroll.bento-active .contact-links li,
+  .bento-scroll.bento-active .project-actions a,
+  .bento-scroll.bento-active .quote-area > * {
+    --stagger: .24;
+    --child-in: clamp(0, calc((var(--content-reveal, 1) - var(--stagger)) * 2.4), 1);
+    opacity: var(--child-in);
+    translate: 0 calc((1 - var(--child-in)) * 10px);
+  }
+
+  .bento-scroll.bento-active .project-tech li:nth-child(2),
+  .bento-scroll.bento-active .contact-links li:nth-child(2),
+  .bento-scroll.bento-active .project-actions a:nth-child(2),
+  .bento-scroll.bento-active .quote-area > :nth-child(2) { --stagger: .34; }
+  .bento-scroll.bento-active .project-tech li:nth-child(3),
+  .bento-scroll.bento-active .contact-links li:nth-child(3),
+  .bento-scroll.bento-active .quote-area > :nth-child(3) { --stagger: .44; }
+  .bento-scroll.bento-active .contact-links li:nth-child(4) { --stagger: .54; }
+
+  .bento-scroll.bento-active figure.bento-tile > img {
+    --stagger: 0;
+    --child-in: clamp(0, calc(var(--content-reveal, 1) * 2.2), 1);
+    opacity: var(--child-in);
+    translate: 0;
+    scale: calc(.9 + .1 * var(--child-in));
+  }
+
+  .bento-scroll.bento-active figure.bento-tile > figcaption {
+    --stagger: .2;
+    translate: 0 calc((1 - var(--child-in)) * 10px);
   }
 
   .bento-scroll.bento-active figure.bento-tile {

@@ -124,22 +124,27 @@ test('bento easing holds stage boundaries and settles symmetrically', () => {
     assert.ok(value >= previous - 1e-9, 'easing must be monotonic');
     previous = value;
   }
-  for (const t of [0, .05, .16]) assert.equal(morphProgress(t), 0, `hold at ${t}`);
-  for (const t of [.84, .95, 1]) assert.equal(morphProgress(t), 1, `settle at ${t}`);
+  for (const t of [0, .02, .04]) assert.equal(morphProgress(t), 0, `hold at ${t}`);
+  for (const t of [.96, .98, 1]) assert.equal(morphProgress(t), 1, `settle at ${t}`);
   assert.ok(Math.abs(morphProgress(.5) - easeBento(.5)) < 1e-9);
   assert.ok(morphProgress(.3) < morphProgress(.5) && morphProgress(.5) < morphProgress(.7));
 });
 
 test('bento CSS is static by default and only pins the home stage and board for no-preference motion', () => {
   assert.match(bentoCss, /^@media\s*\(prefers-reduced-motion:\s*no-preference\)/);
-  assert.match(bentoCss, /\.bento-scroll\.bento-active\s*\{[^}]*height:\s*calc\(var\(--bento-stages,\s*6\)\s*\*\s*80svh\)[^}]*overflow-anchor:\s*none/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s*\{[^}]*height:\s*calc\(100svh \+ \(var\(--bento-stages,\s*6\) - 1\) \* 60svh\)[^}]*overflow-anchor:\s*none/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-sticky\s*\{[^}]*position:\s*sticky[^}]*height:\s*100svh/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.home-stage\s*\{[^}]*position:\s*absolute[^}]*overflow:\s*clip/s);
-  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.home-frame\s*\{[^}]*width:\s*100%[^}]*transform-origin:\s*50% 0/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.home-frame\s*\{[^}]*width:\s*100%/s);
+  assert.doesNotMatch(bentoCss, /\.home-frame\s*\{[^}]*transform/s, 'home frame is never moved as one page block');
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-panel\s*\{[^}]*position:\s*absolute[^}]*display:\s*flex/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-chrome\s*\{[^}]*visibility:\s*hidden/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-progress\s*\{[^}]*visibility:\s*hidden/s);
-  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\s*\{[^}]*position:\s*absolute/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\s*\{[^}]*position:\s*absolute[^}]*transform-origin:\s*center/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\s*>\s*\*\s*\{[^}]*--stagger[^}]*--child-in[^}]*--content-reveal/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\s*>\s*:nth-child\(2\)\s*\{\s*--stagger:/);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.project-tech li,[^}]*opacity:\s*var\(--child-in\)/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+figure\.bento-tile\s*>\s*img\s*\{[^}]*scale:/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-board\s*\{[^}]*overflow:\s*clip/s);
   assert.doesNotMatch(bentoCss, /scroll-snap|scrollbar-width|::-webkit-scrollbar/);
   assert.doesNotMatch(css, /scroll-snap/);
@@ -168,11 +173,27 @@ test('bento controller uses native passive scroll, desktop gating, inert cleanup
   assert.doesNotMatch(bentoScroll, /['"](?:wheel|mousewheel|touchstart|touchmove|touchend|keydown|keyup|keypress)['"]/);
   assert.doesNotMatch(bentoScroll, /setInterval\(|setTimeout\(/);
   assert.match(bentoScroll, /const HOME_STAGES = \['Beranda', 'Tentang', 'Agri-Sort AI', 'Rexizo & Absensi', 'AT Frontend & Rencana', 'Kontak'\]/);
-  assert.match(bentoScroll, /const BENTO_TRANSITIONS = \[\s*\{ exit: 'left', enter: 'right' \},\s*\{ exit: 'left', enter: 'right' \},\s*\{ exit: 'top', enter: 'bottom' \},\s*\{ exit: 'right', enter: 'left' \},\s*\{ exit: 'top', enter: 'bottom' \},?\s*\]/);
-  assert.match(bentoScroll, /const homeStage = scroll\.querySelector\('\.home-stage'\)/);
-  assert.match(bentoScroll, /const homeFrame = scroll\.querySelector\('\.home-frame'\)/);
-  assert.match(bentoScroll, /homeStage\.inert = !visible/);
-  assert.doesNotMatch(bentoScroll, /homeFit|stageHeight/);
+  assert.doesNotMatch(bentoScroll, /BENTO_TRANSITIONS/, 'no single global page-slide axis drives every tile');
+  assert.match(bentoScroll, /const HOME_PART_SELECTORS = \[/);
+  for (const selector of ['\.home-frame \.header \.identity', '\.home-frame \.poster-title', '\.home-frame #heading', '\.home-frame \.art', '\.home-frame \.rail-note', '\.home-frame \.spark-a', '\.home-frame \.hero-pulse']) {
+    assert.ok(bentoScroll.includes(selector), `home part selector ${selector} is choreographed`);
+  }
+  assert.match(bentoScroll, /function createHomeParts\(scroll\)/);
+  assert.match(bentoScroll, /function paintHomePart\(part, local\)/);
+  assert.match(bentoScroll, /function motionSpec\(key, order, kind, side\)/);
+  assert.match(bentoScroll, /function sideFor\(base, key, order\)/);
+  assert.match(bentoScroll, /function travelFor\(base, spec\)/);
+  assert.match(bentoScroll, /function paintExit\(tile, base, p, spec\)/);
+  assert.match(bentoScroll, /function paintEnter\(tile, base, linear, p, spec\)/);
+  assert.match(bentoScroll, /style\.setProperty\('--content-reveal'/);
+  assert.match(bentoScroll, /style\.opacity = '1'/);
+  assert.match(bentoScroll, /export const easeIn = bezier/);
+  assert.match(bentoScroll, /export const easeOut = bezier/);
+  assert.match(bentoScroll, /order \* \(kind === 'in' \? 0\.065 : 0\.05\)/);
+  assert.match(bentoScroll, /paintChrome\(index, local\)/);
+  assert.match(bentoScroll, /homeStage\.inert = local > 0\.32/);
+  assert.match(bentoScroll, /homeStage\.style\.pointerEvents = local > 0\.32 \? 'none' : ''/);
+  assert.doesNotMatch(bentoScroll, /homeFrame|homeTravel|homeFit|stageHeight/);
   assert.match(bentoScroll, /'#perkenalan':\s*0,\s*'#tentang':\s*1,\s*'#proyek':\s*2,\s*'#rencana':\s*4,\s*'#kontak':\s*5/);
   for (const name of STAGE_NAMES) assert.match(bentoScroll, new RegExp(`'${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
   assert.doesNotMatch(motion, /project-sheet|gacha/);

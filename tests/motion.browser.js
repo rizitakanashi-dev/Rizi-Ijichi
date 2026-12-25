@@ -12,12 +12,23 @@ let baseURL;
 const shots = process.env.MOTION_SCREENSHOTS;
 const STAGE_NAMES = ['Beranda', 'Tentang', 'Agri-Sort AI', 'Rexizo & Absensi', 'AT Frontend & Rencana', 'Kontak'];
 const STAGES = STAGE_NAMES.length;
-const TRANSITIONS = [
-  { exit: 'left', enter: 'right' },
-  { exit: 'left', enter: 'right' },
-  { exit: 'top', enter: 'bottom' },
-  { exit: 'right', enter: 'left' },
-  { exit: 'top', enter: 'bottom' },
+const HOME_SELECTORS = [
+  '.home-frame .header .identity',
+  '.home-frame .header .nav > *',
+  '.home-frame .poster-title',
+  '.home-frame .hello',
+  '.home-frame #heading',
+  '.home-frame .intro-focus',
+  '.home-frame .intro-copy',
+  '.home-frame #hero-about-link',
+  '.home-frame .art',
+  '.home-frame .rail-note',
+  '.home-frame .rail-facts > div',
+  '.home-frame .spark-a',
+  '.home-frame .spark-b',
+  '.home-frame .spark-c',
+  '.home-frame .hero-pulse',
+  '.home-frame .hero-bottom > span',
 ];
 
 before(async () => {
@@ -112,7 +123,7 @@ async function waitForStage(page, stage, label = true) {
 }
 
 async function readBento(page) {
-  return page.evaluate(() => {
+  return page.evaluate(selectors => {
     const board = document.querySelector('.bento-board');
     const boardRect = board.getBoundingClientRect();
     const homeStage = document.querySelector('.home-stage');
@@ -122,6 +133,23 @@ async function readBento(page) {
     const homeMatrix = homeTransform && homeTransform !== 'none'
       ? homeTransform.match(/matrix\(([^)]+)\)/)?.[1].split(',').map(Number)
       : null;
+    const homeParts = selectors.flatMap(selector => [...document.querySelectorAll(selector)].map((element, index) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        selector,
+        index,
+        transform: element.style.transform,
+        inlineOpacity: element.style.opacity,
+        opacity: Number(style.opacity),
+        x: rect.x,
+        y: rect.y,
+        w: rect.width,
+        h: rect.height,
+        cx: rect.x + rect.width / 2,
+        cy: rect.y + rect.height / 2,
+      };
+    }));
     const progressBar = document.querySelector('.bento-progress i');
     const transform = progressBar ? getComputedStyle(progressBar).transform : 'none';
     const scale = transform && transform !== 'none' ? Number(transform.match(/matrix\(([^,]+)/)?.[1]) : null;
@@ -142,6 +170,17 @@ async function readBento(page) {
         display: style.display,
         position: style.position,
         inert: tile.inert,
+        opacity: Number(style.opacity),
+        reveal: Number(tile.style.getPropertyValue('--content-reveal') || 0),
+        children: [...tile.children].slice(0, 6).map(child => {
+          const childStyle = getComputedStyle(child);
+          return {
+            opacity: Number(childStyle.opacity),
+            translate: childStyle.translate,
+            display: childStyle.display,
+          };
+        }),
+        inlineTransform: tile.style.transform,
         overflowX: tile.scrollWidth - tile.clientWidth,
         overflowY: tile.scrollHeight - tile.clientHeight,
       };
@@ -160,7 +199,8 @@ async function readBento(page) {
       home: {
         visibility: getComputedStyle(homeStage).visibility,
         inert: homeStage.inert,
-        transform: homeFrame.style.transform,
+        frameTransform: homeFrame.style.transform,
+        frameComputedTransform: homeTransform,
         x: homeRect.x,
         y: homeRect.y,
         w: homeRect.width,
@@ -169,16 +209,17 @@ async function readBento(page) {
         cy: homeRect.y + homeRect.height / 2,
         scale: homeMatrix ? Math.hypot(homeMatrix[0], homeMatrix[1]) : 1,
       },
+      homeParts,
       board: { x: boardRect.x, y: boardRect.y, w: boardRect.width, h: boardRect.height },
       tiles,
       scrollY,
       overflow: document.documentElement.scrollWidth > innerWidth,
     };
-  });
+  }, HOME_SELECTORS);
 }
 
 async function readStatic(page) {
-  return page.evaluate(() => {
+  return page.evaluate(selectors => {
     const scroll = document.querySelector('.bento-scroll');
     const homeStage = document.querySelector('.home-stage');
     const homeFrame = document.querySelector('.home-frame');
@@ -189,6 +230,12 @@ async function readStatic(page) {
     const progress = document.querySelector('.bento-progress');
     const headerRect = header.getBoundingClientRect();
     const heroRect = hero.getBoundingClientRect();
+    const homeParts = selectors.flatMap(selector => [...document.querySelectorAll(selector)].map((element, index) => ({
+      selector,
+      index,
+      inlineTransform: element.style.transform,
+      inlineOpacity: element.style.opacity,
+    })));
     const tiles = [...document.querySelectorAll('.bento-tile')].map(tile => {
       const rect = tile.getBoundingClientRect();
       const style = getComputedStyle(tile);
@@ -201,8 +248,10 @@ async function readStatic(page) {
         inert: tile.inert,
         inlineWidth: tile.style.width,
         inlineHeight: tile.style.height,
+        inlineOpacity: tile.style.opacity,
         inlineTransform: tile.style.transform,
         inlineVisibility: tile.style.visibility,
+        inlineReveal: tile.style.getPropertyValue('--content-reveal'),
         overflowX: tile.scrollWidth - tile.clientWidth,
         overflowY: tile.scrollHeight - tile.clientHeight,
       };
@@ -226,6 +275,7 @@ async function readStatic(page) {
         position: getComputedStyle(homeFrame).position,
         transform: homeFrame.style.transform,
       },
+      homeParts,
       panelPosition: getComputedStyle(panel).position,
       header: {
         display: getComputedStyle(header).display,
@@ -241,7 +291,7 @@ async function readStatic(page) {
       overflow: document.documentElement.scrollWidth > innerWidth,
       tiles,
     };
-  });
+  }, HOME_SELECTORS);
 }
 
 function assertStaticLayout(state) {
@@ -260,6 +310,11 @@ function assertStaticLayout(state) {
   assert.equal(state.homeFrame.position, 'static', 'home frame returns to normal flow');
   assert.equal(state.homeFrame.transform, '', 'home frame transform is cleared');
   assert.equal(state.panelPosition, 'static', 'bento panel returns to normal flow');
+  for (const part of state.homeParts) {
+    if (part.selector === '.home-frame .poster-title' || part.selector === '.home-frame .art') continue;
+    assert.equal(part.inlineTransform, '', `${part.selector}[${part.index}] transform is cleared`);
+    assert.equal(part.inlineOpacity, '', `${part.selector}[${part.index}] opacity is cleared`);
+  }
   assert.equal(state.header.display, 'flex');
   assert.ok(state.header.height >= 70, 'header keeps its normal height');
   assert.ok(state.hero.position === 'relative', 'hero stays in normal flow');
@@ -279,6 +334,8 @@ function assertStaticLayout(state) {
     assert.equal(tile.inlineHeight, '', `${tile.key} height is not pinned`);
     assert.equal(tile.inlineTransform, '', `${tile.key} transform is not pinned`);
     assert.equal(tile.inlineVisibility, '', `${tile.key} visibility is not pinned`);
+    assert.equal(tile.inlineOpacity, '', `${tile.key} opacity is not pinned`);
+    assert.equal(tile.inlineReveal, '', `${tile.key} content reveal is cleared`);
     assert.equal(tile.inert, false, `${tile.key} stays reachable`);
     assert.ok(tile.w > 0 && tile.h > 0, `${tile.key} has layout size`);
     assert.ok(tile.overflowX <= 1, `${tile.key} clips horizontally (${tile.overflowX}px)`);
@@ -306,15 +363,22 @@ function assertBoundary(state, stage) {
   if (stage === 0) {
     assert.equal(state.home.visibility, 'visible', 'home hero is shown at stage 1');
     assert.equal(state.home.inert, false, 'home hero is interactive at stage 1');
-    assert.ok(Math.abs(state.home.x - 1) < 2 || state.home.scale < 1, 'home hero keeps its layout position');
-    assert.ok(state.home.w > 1000 && state.home.h > 600, 'home hero fills the first stage');
+    assert.equal(state.home.frameTransform, '', 'home frame is never transformed as one page');
+    assert.equal(state.home.frameComputedTransform, 'none', 'home frame stays in place at stage 1');
+    assert.ok(Math.abs(state.home.x - 1) < 2, 'home frame keeps its layout position');
+    assert.ok(state.home.w > 1000 && state.home.h > 600, 'home frame fills the first stage');
+    for (const part of state.homeParts) {
+      if (part.selector === '.home-frame .poster-title' || part.selector === '.home-frame .art') continue;
+      assert.equal(part.transform, '', `${part.selector}[${part.index}] rests untransformed on home`);
+      assert.equal(part.inlineOpacity, '', `${part.selector}[${part.index}] rests at full opacity on home`);
+    }
     assert.equal(state.chromeVisibility, 'hidden', 'bento chrome is hidden on the home stage');
     assert.equal(state.progressVisibility, 'hidden', 'progress is hidden on the home stage');
     assert.equal(state.chromeOpacity, 0);
     assert.ok(Math.abs(state.barScale - .02) < .01, 'progress starts at 2%');
   } else {
-    assert.equal(state.home.visibility, 'hidden', 'home hero leaves after stage 1');
-    assert.equal(state.home.inert, true, 'hidden home hero is inert');
+    assert.equal(state.home.visibility, 'hidden', 'home stage leaves after stage 1');
+    assert.equal(state.home.inert, true, 'hidden home stage is inert');
     assert.equal(state.chromeVisibility, 'visible', 'bento chrome is visible on bento stages');
     assert.equal(state.progressVisibility, 'visible', 'progress is visible on bento stages');
     assert.equal(state.chromeOpacity, 1);
@@ -327,6 +391,7 @@ function assertBoundary(state, stage) {
       assert.ok(tile.x + tile.w <= state.board.x + state.board.w + 1, `${tile.key} inside board right`);
       assert.ok(tile.y + tile.h <= state.board.y + state.board.h + 1, `${tile.key} inside board bottom`);
       assert.ok(tile.w > 80 && tile.h > 80, `${tile.key} keeps a readable size`);
+      assert.ok(Math.abs(tile.reveal - 1) < .01, `${tile.key} rests with revealed content at stage ${stage + 1}`);
       assert.ok(tile.overflowX <= 1, `${tile.key} clips horizontally by ${tile.overflowX}px at stage ${stage + 1}`);
       assert.ok(tile.overflowY <= 1, `${tile.key} clips vertically by ${tile.overflowY}px at stage ${stage + 1}`);
     } else {
@@ -353,7 +418,7 @@ async function screenshot(page, name) {
 test('desktop shows the pinned home hero and five bento stages, progress, native scrolling, and reverse morph', async t => {
   const page = await visit(t);
   await waitActive(page);
-  assert.ok(await page.locator('.bento-scroll').evaluate(element => element.offsetHeight > innerHeight * 4));
+  assert.ok(await page.locator('.bento-scroll').evaluate(element => element.offsetHeight > innerHeight * 3));
   const boundaries = [];
   for (let stage = 0; stage < STAGES; stage += 1) {
     await scrollToStage(page, stage);
@@ -432,9 +497,12 @@ test('home stage keeps the original header and hero layout at every desktop size
       const matrix = transform && transform !== 'none'
         ? transform.match(/matrix\(([^)]+)\)/)?.[1].split(',').map(Number)
         : null;
+      const homeParts = [...document.querySelectorAll('.home-frame .header .identity, .home-frame #heading, .home-frame .intro-copy, .home-frame .rail-note, .home-frame .spark-a, .home-frame .hero-pulse, .home-frame .hero-bottom > span')];
       return {
         active: document.querySelector('.bento-scroll').classList.contains('bento-active'),
         homeVisibility: getComputedStyle(document.querySelector('.home-stage')).visibility,
+        homePartsClean: homeParts.every(element => !element.style.transform && !element.style.opacity),
+        frameInlineTransform: document.querySelector('.home-frame').style.transform,
         frame: { left: frame.left, top: frame.top, width: frame.width, height: frame.height },
         header: { left: header.left, top: header.top, bottom: header.bottom, height: header.height },
         hero: { left: hero.left, top: hero.top, bottom: hero.bottom, height: hero.height },
@@ -454,12 +522,14 @@ test('home stage keeps the original header and hero layout at every desktop size
     assert.ok(Math.abs(layout.hero.top - layout.header.bottom) < 1, `${label} hero stays directly below header`);
     assert.ok(Math.abs(layout.scale - 1) < .001, `${label} home is not resized to fit the viewport`);
     assert.ok(Math.abs(layout.translateX) < .5, `${label} home starts untranslated`);
+    assert.equal(layout.frameInlineTransform, '', `${label} home frame has no inline transform`);
+    assert.equal(layout.homePartsClean, true, `${label} home elements rest untransformed`);
     assert.ok(Math.abs((layout.header.left - layout.frame.left) - layout.frame.width * .04) < 1.5, `${label} header keeps its 4% inset`);
     assert.equal(layout.overflow, false, `${label} adds no horizontal overflow`);
   }
 });
 
-test('mid-morph home and tiles slide and shrink on opposite sides for each transition', async t => {
+test('home elements and bento tiles transition independently with staggered motion', async t => {
   const page = await visit(t);
   await waitActive(page);
   const boundaries = [];
@@ -467,43 +537,115 @@ test('mid-morph home and tiles slide and shrink on opposite sides for each trans
     await scrollToStage(page, stage);
     boundaries.push(await readBento(page));
   }
-  for (let index = 0; index < TRANSITIONS.length; index += 1) {
-    await scrollToProgress(page, (index + .5) / (STAGES - 1));
-    const mid = await readBento(page);
+  const samples = [.18, .28, .38, .48, .58, .68, .82, .94];
+  for (let index = 0; index < BENTO_LAYOUTS.length; index += 1) {
     const fromLayout = index === 0 ? null : BENTO_LAYOUTS[index - 1];
     const toLayout = BENTO_LAYOUTS[index];
-    const fromKeys = new Set(fromLayout ? Object.keys(fromLayout) : []);
-    const toKeys = new Set(Object.keys(toLayout));
-    const visible = mid.tiles.filter(tile => tile.visibility === 'visible' && tile.w > 1 && tile.h > 1);
-    const exiting = visible.filter(tile => fromKeys.has(tile.key));
-    const entering = visible.filter(tile => toKeys.has(tile.key));
-    assert.ok(entering.length > 0, `transition ${index + 1} brings an incoming tile onto the board`);
-    const { exit, enter } = TRANSITIONS[index];
+    const fromKeys = fromLayout ? Object.keys(fromLayout) : [];
+    const toKeys = Object.keys(toLayout);
+    const frames = [];
+    for (const local of samples) {
+      await scrollToProgress(page, (index + local) / (STAGES - 1));
+      frames.push(await readBento(page));
+    }
     if (index === 0) {
-      const originalHome = boundaries[0].home;
-      assert.equal(mid.home.visibility, 'visible', 'home hero is still exiting mid-transition');
-      assert.ok(mid.home.x < originalHome.x - 60, 'home hero exits to the left');
-      assert.ok(mid.home.w < originalHome.w && mid.home.h < originalHome.h, 'home hero shrinks while exiting');
-      assert.equal(enter, 'right');
-    } else {
-      assert.ok(exiting.length > 0, `transition ${index + 1} keeps an outgoing tile partially on board`);
-      for (const tile of exiting) {
-        const original = boundaries[index].tiles.find(candidate => candidate.key === tile.key);
-        assert.ok(tile.w < original.w && tile.h < original.h, `${tile.key} contracts while exiting`);
-        if (exit === 'left') assert.ok(tile.cx < original.cx - 60, `${tile.key} exits left`);
-        if (exit === 'right') assert.ok(tile.cx > original.cx + 60, `${tile.key} exits right`);
-        if (exit === 'top') assert.ok(tile.cy < original.cy - 60, `${tile.key} exits upward`);
-        if (exit === 'bottom') assert.ok(tile.cy > original.cy + 60, `${tile.key} exits downward`);
+      const original = boundaries[0];
+      for (const frame of frames) {
+        assert.equal(frame.home.visibility, 'visible', 'home stage stays visible while its elements leave');
+        assert.equal(frame.home.frameTransform, '', 'home frame is never moved as one page block');
+        assert.equal(frame.home.frameComputedTransform, 'none', 'home frame transform stays none mid-transition');
+        assert.ok(Math.abs(frame.home.x - original.home.x) < 1, 'home frame keeps its horizontal position');
+        assert.ok(Math.abs(frame.home.w - original.home.w) < 1, 'home frame keeps its width');
+      }
+      original.homeParts.forEach((base, partIndex) => {
+        const animates = frames.some(frame => {
+          const part = frame.homeParts[partIndex];
+          return part && (part.transform !== '' || part.opacity < .99);
+        });
+        assert.ok(animates, `${base.selector}[${base.index}] animates on its own schedule`);
+      });
+      const atMid = frames[2].homeParts;
+      const transforms = new Set(atMid.map(part => part.transform).filter(Boolean));
+      assert.ok(transforms.size >= 5, 'home elements have distinct independent transforms');
+      const opacities = new Set(atMid.map(part => part.opacity.toFixed(2)));
+      assert.ok(opacities.size >= 4, 'home elements fade on staggered schedules');
+      assert.ok(frames.at(-1).homeParts.some(part => part.opacity < .2), 'home elements clear before the panel finishes');
+    }
+
+    const directions = (keys, lookup, originalOf) => {
+      const sides = new Set();
+      for (const key of keys) {
+        const original = originalOf(key);
+        let best = null;
+        for (const frame of frames) {
+          const tile = lookup(frame, key);
+          if (!tile || tile.visibility !== 'visible' || tile.w < 2 || tile.h < 2) continue;
+          if (tile.opacity < .05) continue;
+          const dx = tile.cx - original.cx;
+          const dy = tile.cy - original.cy;
+          const distance = Math.hypot(dx, dy);
+          if (!best || distance > best.distance) best = { dx, dy, distance };
+        }
+        if (best && best.distance > 8) {
+          sides.add(`${Math.sign(best.dx)}:${Math.sign(best.dy)}`);
+        }
+      }
+      return sides;
+    };
+
+    if (fromKeys.length) {
+      const exitDirections = directions(fromKeys, (frame, key) => frame.tiles.find(tile => tile.key === key), key => boundaries[index].tiles.find(tile => tile.key === key));
+      assert.ok(exitDirections.size >= Math.min(2, fromKeys.length), `transition ${index + 1} moves exiting tiles along different paths`);
+    }
+    for (const key of fromKeys) {
+      const original = boundaries[index].tiles.find(tile => tile.key === key);
+      const moving = frames.some(frame => {
+        const tile = frame.tiles.find(candidate => candidate.key === key);
+        if (!tile || tile.visibility !== 'visible' || tile.w < 20 || tile.h < 20) return false;
+        const dx = tile.cx - original.cx;
+        const dy = tile.cy - original.cy;
+        const shifted = Math.hypot(dx, dy) > 10;
+        const changed = tile.w < original.w - 2 || tile.h < original.h - 2;
+        const fading = tile.reveal < .96 || tile.opacity < .96;
+        return shifted && (changed || fading);
+      });
+      assert.ok(moving, `${key} exits through its own local path`);
+    }
+
+    if (toKeys.length) {
+      const enterDirections = directions(toKeys, (frame, key) => frame.tiles.find(tile => tile.key === key), key => boundaries[index + 1].tiles.find(tile => tile.key === key));
+      assert.ok(enterDirections.size >= Math.min(2, toKeys.length), `transition ${index + 1} brings entering tiles in from different edges`);
+    }
+    let staggeredChild = false;
+    for (const key of toKeys) {
+      const target = boundaries[index + 1].tiles.find(tile => tile.key === key);
+      const moving = frames.some(frame => {
+        const tile = frame.tiles.find(candidate => candidate.key === key);
+        if (!tile || tile.visibility !== 'visible' || tile.w < 20 || tile.h < 20) return false;
+        if (tile.opacity < .05) return false;
+        const dx = tile.cx - target.cx;
+        const dy = tile.cy - target.cy;
+        const shifted = Math.hypot(dx, dy) > 10;
+        const scaled = tile.w < target.w - 2 || tile.h < target.h - 2;
+        const revealing = tile.reveal > 0 && tile.reveal < .99;
+        return (shifted || scaled) && (revealing || tile.opacity < .99 || scaled);
+      });
+      assert.ok(moving, `${key} enters along its own staggered path`);
+      if (!staggeredChild) {
+        staggeredChild = frames.some(frame => {
+          const tile = frame.tiles.find(candidate => candidate.key === key);
+          if (!tile || tile.visibility !== 'visible' || tile.opacity < .05) return false;
+          const opacities = tile.children
+            .filter(child => child.display !== 'none')
+            .map(child => child.opacity);
+          return opacities.length > 1 &&
+            Math.max(...opacities) - Math.min(...opacities) > .08 &&
+            opacities.some(value => value > .05 && value < .95);
+        });
       }
     }
-    for (const tile of entering) {
-      const target = boundaries[index + 1].tiles.find(candidate => candidate.key === tile.key);
-      assert.ok(tile.w < target.w && tile.h < target.h, `${tile.key} grows while entering`);
-      if (enter === 'right') assert.ok(tile.cx > target.cx + 60, `${tile.key} enters from right`);
-      if (enter === 'left') assert.ok(tile.cx < target.cx - 60, `${tile.key} enters from left`);
-      if (enter === 'bottom') assert.ok(tile.cy > target.cy + 60, `${tile.key} enters from bottom`);
-      if (enter === 'top') assert.ok(tile.cy < target.cy - 60, `${tile.key} enters from top`);
-    }
+    assert.ok(staggeredChild, `transition ${index + 1} reveals tile content elements one by one`);
+    await scrollToProgress(page, (index + .5) / (STAGES - 1));
     await screenshot(page, `bento-transition-${index + 1}`);
   }
 });
