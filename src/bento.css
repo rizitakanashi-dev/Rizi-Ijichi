@@ -1,6 +1,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .bento-scroll.bento-active {
-    height: calc(var(--bento-stages, 5) * 80svh);
+    height: calc(var(--bento-stages, 6) * 80svh);
     border-bottom: 0;
     overflow-anchor: none;
   }
@@ -9,11 +9,30 @@
     position: sticky;
     top: 0;
     height: 100svh;
+    overflow: clip;
+  }
+
+  .bento-scroll.bento-active .home-stage {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+  }
+
+  .bento-scroll.bento-active .home-frame {
+    width: 100%;
+    transform-origin: 50% 0;
+    will-change: transform;
+  }
+
+  .bento-scroll.bento-active .bento-panel {
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 8px 4% 26px;
     overflow: clip;
+    pointer-events: none;
   }
 
   .bento-scroll.bento-active .bento-chrome {
@@ -27,6 +46,7 @@
     font-size: 12px;
     font-weight: 600;
     letter-spacing: .04em;
+    visibility: hidden;
   }
 
   .bento-chrome p {
@@ -72,6 +92,7 @@
     border-radius: 18px;
     contain: layout paint;
     will-change: transform, width, height;
+    pointer-events: auto;
   }
 
   .bento-scroll.bento-active figure.bento-tile {
@@ -217,6 +238,7 @@
     height: 2px;
     background: var(--line);
     overflow: hidden;
+    visibility: hidden;
   }
 
   .bento-progress i {

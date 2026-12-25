@@ -21,7 +21,7 @@ const TILE_KEYS = [
   'frontend', 'planned',
   'contact-intro', 'contact-details', 'quote',
 ];
-const STAGE_NAMES = ['Tentang', 'Agri-Sort AI', 'Rexizo & Absensi', 'AT Frontend & Rencana', 'Kontak'];
+const STAGE_NAMES = ['Beranda', 'Tentang', 'Agri-Sort AI', 'Rexizo & Absensi', 'AT Frontend & Rencana', 'Kontak'];
 
 test('editorial page contains the approved portfolio sections and usable navigation', () => {
   for (const id of ['perkenalan', 'tentang', 'proyek', 'rencana', 'kontak', 'closing-title']) {
@@ -73,10 +73,16 @@ test('settings dialog keeps theme, illustration, character, idle, and local uplo
   assert.match(html, /id="theme-select"[^>]*>.*?<option value="dark">Arang<\/option><option value="light">Terang<\/option>/);
 });
 
-test('bento markup keeps all portfolio sections inside one scroll wrapper', () => {
-  assert.match(html, /<section class="bento-scroll"[^>]*>\s*<div class="bento-sticky">/);
+test('bento markup keeps the home stage and all portfolio sections inside one scroll wrapper', () => {
+  assert.match(html, /<section class="bento-scroll"[^>]*>\s*<div class="bento-sticky">\s*<div class="home-stage">\s*<div class="home-frame">\s*<header class="header">/);
+  assert.match(html, /<section id="perkenalan" class="hero" aria-labelledby="heading">/);
+  assert.match(html, /class="bento-panel">/);
+  const homeIndex = html.indexOf('<div class="home-stage">');
+  const panelIndex = html.indexOf('<div class="bento-panel">');
+  assert.ok(homeIndex > -1 && panelIndex > homeIndex, 'home stage must come before the bento board');
+  assert.ok(html.indexOf('id="perkenalan"') < panelIndex, 'hero stays inside the home frame');
   assert.match(html, /class="bento-chrome" aria-hidden="true"/);
-  assert.match(html, /class="bento-state"><b class="bento-step">01<\/b><span>\/ 05<\/span>/);
+  assert.match(html, /class="bento-state"><b class="bento-step">01<\/b><span>\/ 06<\/span><span class="bento-step-name">Beranda<\/span><\/p>/);
   assert.match(html, /class="bento-board"/);
   assert.match(html, /class="bento-progress" aria-hidden="true"><i><\/i><\/div>/);
   const tiles = [...html.matchAll(/data-tile="([^"]+)"/g)].map(match => match[1]);
@@ -124,10 +130,15 @@ test('bento easing holds stage boundaries and settles symmetrically', () => {
   assert.ok(morphProgress(.3) < morphProgress(.5) && morphProgress(.5) < morphProgress(.7));
 });
 
-test('bento CSS is static by default and only pins the board for no-preference motion', () => {
+test('bento CSS is static by default and only pins the home stage and board for no-preference motion', () => {
   assert.match(bentoCss, /^@media\s*\(prefers-reduced-motion:\s*no-preference\)/);
-  assert.match(bentoCss, /\.bento-scroll\.bento-active\s*\{[^}]*height:\s*calc\(var\(--bento-stages,\s*5\)\s*\*\s*80svh\)[^}]*overflow-anchor:\s*none/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s*\{[^}]*height:\s*calc\(var\(--bento-stages,\s*6\)\s*\*\s*80svh\)[^}]*overflow-anchor:\s*none/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-sticky\s*\{[^}]*position:\s*sticky[^}]*height:\s*100svh/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.home-stage\s*\{[^}]*position:\s*absolute[^}]*overflow:\s*clip/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.home-frame\s*\{[^}]*width:\s*100%[^}]*transform-origin:\s*50% 0/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-panel\s*\{[^}]*position:\s*absolute[^}]*display:\s*flex/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-chrome\s*\{[^}]*visibility:\s*hidden/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-progress\s*\{[^}]*visibility:\s*hidden/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\s*\{[^}]*position:\s*absolute/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-board\s*\{[^}]*overflow:\s*clip/s);
   assert.doesNotMatch(bentoCss, /scroll-snap|scrollbar-width|::-webkit-scrollbar/);
@@ -156,7 +167,13 @@ test('bento controller uses native passive scroll, desktop gating, inert cleanup
   assert.match(bentoScroll, /tile\.inert = false/);
   assert.doesNotMatch(bentoScroll, /['"](?:wheel|mousewheel|touchstart|touchmove|touchend|keydown|keyup|keypress)['"]/);
   assert.doesNotMatch(bentoScroll, /setInterval\(|setTimeout\(/);
-  assert.match(bentoScroll, /'#tentang':\s*0,\s*'#proyek':\s*1,\s*'#rencana':\s*3,\s*'#kontak':\s*4/);
+  assert.match(bentoScroll, /const HOME_STAGES = \['Beranda', 'Tentang', 'Agri-Sort AI', 'Rexizo & Absensi', 'AT Frontend & Rencana', 'Kontak'\]/);
+  assert.match(bentoScroll, /const BENTO_TRANSITIONS = \[\s*\{ exit: 'left', enter: 'right' \},\s*\{ exit: 'left', enter: 'right' \},\s*\{ exit: 'top', enter: 'bottom' \},\s*\{ exit: 'right', enter: 'left' \},\s*\{ exit: 'top', enter: 'bottom' \},?\s*\]/);
+  assert.match(bentoScroll, /const homeStage = scroll\.querySelector\('\.home-stage'\)/);
+  assert.match(bentoScroll, /const homeFrame = scroll\.querySelector\('\.home-frame'\)/);
+  assert.match(bentoScroll, /homeStage\.inert = !visible/);
+  assert.doesNotMatch(bentoScroll, /homeFit|stageHeight/);
+  assert.match(bentoScroll, /'#perkenalan':\s*0,\s*'#tentang':\s*1,\s*'#proyek':\s*2,\s*'#rencana':\s*4,\s*'#kontak':\s*5/);
   for (const name of STAGE_NAMES) assert.match(bentoScroll, new RegExp(`'${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
   assert.doesNotMatch(motion, /project-sheet|gacha/);
 });

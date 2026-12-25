@@ -22,17 +22,21 @@
   <body>
     <a id="skip-content" class="skip-link" href="#perkenalan">Langsung ke perkenalan</a>
     <div class="page">
-      <header class="header">
-        <a id="portfolio-home" class="identity" href="#perkenalan">Rizi<span>@</span>Ijichi.</a>
-        <nav class="nav" aria-label="Navigasi utama">
-          <a id="about-link" href="#tentang">Tentangku</a>
-          <a id="project-link" href="#proyek">Proyek</a>
-          <a href="#kontak">Kontak</a>
-          <button id="open-settings" type="button" aria-haspopup="dialog">Tampilan</button>
-        </nav>
-      </header>
       <main>
-        <section id="perkenalan" class="hero" aria-labelledby="heading">
+        <section class="bento-scroll" aria-label="Beranda, tentang, proyek, dan kontak Rizi">
+          <div class="bento-sticky">
+            <div class="home-stage">
+              <div class="home-frame">
+                <header class="header">
+                  <a id="portfolio-home" class="identity" href="#perkenalan">Rizi<span>@</span>Ijichi.</a>
+                  <nav class="nav" aria-label="Navigasi utama">
+                    <a id="about-link" href="#tentang">Tentangku</a>
+                    <a id="project-link" href="#proyek">Proyek</a>
+                    <a href="#kontak">Kontak</a>
+                    <button id="open-settings" type="button" aria-haspopup="dialog">Tampilan</button>
+                  </nav>
+                </header>
+                <section id="perkenalan" class="hero" aria-labelledby="heading">
           <div id="vanta-halo" class="vanta-halo" aria-hidden="true"></div>
           <div class="poster-title" aria-hidden="true">PORTOFOLIO</div>
           <div class="hero-intro">
@@ -58,15 +62,15 @@
           </aside>
           <div class="hero-pulse" aria-hidden="true"><div id="activity-lottie"></div></div>
           <div class="hero-bottom" aria-hidden="true"><span>RASA PENASARAN MASIH BERLANJUT</span><span>Rizi@Ijichi · Personal portfolio</span></div>
-        </section>
-
-        <section class="bento-scroll" aria-label="Tentang, proyek, dan kontak Rizi">
-          <div class="bento-sticky">
-            <div class="bento-chrome" aria-hidden="true">
-              <p>Rizi@Ijichi — Portofolio</p>
-              <p class="bento-state"><b class="bento-step">01</b><span>/ 05</span><span class="bento-step-name">Tentang</span></p>
+                </section>
+              </div>
             </div>
-            <div class="bento-board">
+            <div class="bento-panel">
+              <div class="bento-chrome" aria-hidden="true">
+                <p>Rizi@Ijichi — Portofolio</p>
+                <p class="bento-state"><b class="bento-step">01</b><span>/ 06</span><span class="bento-step-name">Beranda</span></p>
+              </div>
+              <div class="bento-board">
               <section id="tentang" class="bento-tile tile-yellow" data-tile="about-intro" aria-labelledby="about-title">
                 <p class="tile-kicker">01 / Tentang</p>
                 <h2 id="about-title">Kenal lebih dekat.</h2>
@@ -165,7 +169,8 @@
                 </div>
               </section>
             </div>
-            <div class="bento-progress" aria-hidden="true"><i></i></div>
+              <div class="bento-progress" aria-hidden="true"><i></i></div>
+            </div>
           </div>
         </section>
       </main>

@@ -37,18 +37,24 @@ export const BENTO_LAYOUTS = [
   },
 ];
 
-// Each transition moves the old board out one side while the next board follows
-// from the opposite side, like adjacent panels on a conveyor. Keeping every tile
-// on the same axis and travel distance prevents tiles from overlapping mid-morph.
+// Each transition moves the old panel out one side while the next follows
+// from the opposite side, like adjacent panels on a conveyor. Keeping every
+// tile on the same axis and travel distance prevents tiles from overlapping
+// mid-morph.
+
+const HOME_STAGES = ['Beranda', 'Tentang', 'Agri-Sort AI', 'Rexizo & Absensi', 'AT Frontend & Rencana', 'Kontak'];
+const ANCHOR_STATES = { '#perkenalan': 0, '#tentang': 1, '#proyek': 2, '#rencana': 4, '#kontak': 5 };
+
+// The home hero leads the sequence, then each bento board follows the one
+// before it. The original four bento transitions stay unchanged; the hero
+// exits sideways on the first transition like the opening bento slide.
 const BENTO_TRANSITIONS = [
+  { exit: 'left', enter: 'right' },
   { exit: 'left', enter: 'right' },
   { exit: 'top', enter: 'bottom' },
   { exit: 'right', enter: 'left' },
   { exit: 'top', enter: 'bottom' },
 ];
-
-const STAGE_NAMES = ['Tentang', 'Agri-Sort AI', 'Rexizo & Absensi', 'AT Frontend & Rencana', 'Kontak'];
-const ANCHOR_STATES = { '#tentang': 0, '#proyek': 1, '#rencana': 3, '#kontak': 4 };
 
 export function easeBento(value) {
   const x = Math.min(1, Math.max(0, value));
@@ -93,7 +99,12 @@ export function setupBentoScroll({
   desktop = matchMedia(DESKTOP_QUERY),
 } = {}) {
   if (!scroll) return { refresh() {}, destroy() {} };
+  const sticky = scroll.querySelector('.bento-sticky');
   const board = scroll.querySelector('.bento-board');
+  const homeStage = scroll.querySelector('.home-stage');
+  const homeFrame = scroll.querySelector('.home-frame');
+  const chrome = scroll.querySelector('.bento-chrome');
+  const progress = scroll.querySelector('.bento-progress');
   const tiles = new Map([...scroll.querySelectorAll('[data-tile]')].map(tile => [tile.dataset.tile, tile]));
   const stepLabel = scroll.querySelector('.bento-step');
   const nameLabel = scroll.querySelector('.bento-step-name');
@@ -109,6 +120,7 @@ export function setupBentoScroll({
   let measureFrame = 0;
   let boardWidth = 0;
   let boardHeight = 0;
+  let stageWidth = 0;
   let stage = -1;
   let pendingHash = '';
   let resizeObserver;
@@ -180,30 +192,61 @@ export function setupBentoScroll({
     const top = scroll.getBoundingClientRect().top;
     const travel = scroll.offsetHeight - innerHeight;
     const progress = travel > 0 ? clamp(-top / travel) : 0;
-    const position = progress * (BENTO_LAYOUTS.length - 1);
+    const position = progress * (HOME_STAGES.length - 1);
     let index = Math.floor(position);
     let local = position - index;
-    if (index >= BENTO_LAYOUTS.length - 1) {
-      index = BENTO_LAYOUTS.length - 2;
+    if (index >= HOME_STAGES.length - 1) {
+      index = HOME_STAGES.length - 2;
       local = 1;
     }
     return { progress, index, local };
+  }
+
+  function paintChrome(opacity) {
+    const visible = opacity > 0.001;
+    for (const element of [chrome, progress]) {
+      if (!element) continue;
+      element.style.opacity = opacity.toFixed(3);
+      element.style.visibility = visible ? 'visible' : 'hidden';
+    }
+  }
+
+  function hiddenHomeTransform() {
+    return `translate3d(${(-(stageWidth + 28)).toFixed(2)}px, 0, 0) scale(0.92)`;
+  }
+
+  function paintHome(index, eased) {
+    if (!homeStage || !homeFrame) return;
+    if (index === 0) {
+      const homeTravel = stageWidth + 28;
+      const scale = 1 - 0.08 * eased;
+      homeFrame.style.transform = `translate3d(${(-homeTravel * eased).toFixed(2)}px, 0, 0) scale(${scale.toFixed(4)})`;
+      const visible = eased < 1;
+      homeStage.style.visibility = visible ? 'visible' : 'hidden';
+      homeStage.inert = !visible;
+      return;
+    }
+    homeStage.style.visibility = 'hidden';
+    homeStage.inert = true;
+    homeFrame.style.transform = hiddenHomeTransform();
   }
 
   function render() {
     if (!active || !boardWidth || !boardHeight) return;
     const { progress, index, local } = readScroll();
     const eased = morphProgress(local);
-    const from = BENTO_LAYOUTS[index];
-    const to = BENTO_LAYOUTS[index + 1];
+    const from = index === 0 ? null : BENTO_LAYOUTS[index - 1];
+    const to = BENTO_LAYOUTS[index];
     const transition = BENTO_TRANSITIONS[index];
     const horizontal = transition.exit === 'left' || transition.exit === 'right';
     const travel = (horizontal ? boardWidth : boardHeight) + 28;
+    paintHome(index, eased);
+    paintChrome(index === 0 ? eased : 1);
     for (const key of TILE_KEYS) {
       const tile = tiles.get(key);
       if (!tile) continue;
-      const a = from[key];
-      const b = to[key];
+      const a = from?.[key];
+      const b = to?.[key];
       if (!a && !b) {
         paint(tile, null, false);
         continue;
@@ -224,11 +267,11 @@ export function setupBentoScroll({
       const rect = shifted(entry, transition.enter, travel * (1 - eased));
       paint(tile, rect, onBoard(rect));
     }
-    const shown = Math.min(BENTO_LAYOUTS.length - 1, Math.max(0, Math.round(progress * (BENTO_LAYOUTS.length - 1))));
+    const shown = Math.min(HOME_STAGES.length - 1, Math.max(0, Math.round(progress * (HOME_STAGES.length - 1))));
     if (shown !== stage) {
       stage = shown;
       if (stepLabel) stepLabel.textContent = String(stage + 1).padStart(2, '0');
-      if (nameLabel) nameLabel.textContent = STAGE_NAMES[stage];
+      if (nameLabel) nameLabel.textContent = HOME_STAGES[stage];
     }
     if (progressBar) progressBar.style.transform = `scaleX(${Math.max(0.02, progress).toFixed(4)})`;
   }
@@ -242,10 +285,11 @@ export function setupBentoScroll({
   }
 
   function measure() {
-    if (!active || !board) return;
+    if (!active || !board || !sticky) return;
     const rect = board.getBoundingClientRect();
     boardWidth = rect.width;
     boardHeight = rect.height;
+    stageWidth = sticky.getBoundingClientRect().width;
     stage = -1;
     render();
   }
@@ -261,7 +305,7 @@ export function setupBentoScroll({
   function stageTarget(index) {
     const wrapperTop = scroll.getBoundingClientRect().top + scrollY;
     const travel = scroll.offsetHeight - innerHeight;
-    return wrapperTop + travel * (index / (BENTO_LAYOUTS.length - 1));
+    return wrapperTop + travel * (index / (HOME_STAGES.length - 1));
   }
 
   function scrollToStage(index, smooth = true) {
@@ -275,6 +319,19 @@ export function setupBentoScroll({
     tile.style.removeProperty('width');
     tile.style.removeProperty('height');
     tile.inert = false;
+  }
+
+  function restoreHome() {
+    if (homeStage) {
+      homeStage.style.removeProperty('visibility');
+      homeStage.inert = false;
+    }
+    if (homeFrame) homeFrame.style.removeProperty('transform');
+    for (const element of [chrome, progress]) {
+      if (!element) continue;
+      element.style.removeProperty('opacity');
+      element.style.removeProperty('visibility');
+    }
   }
 
   function restoreHash() {
@@ -297,6 +354,7 @@ export function setupBentoScroll({
     root.classList.remove('bento-running');
     stage = -1;
     for (const tile of tiles.values()) restoreTile(tile);
+    restoreHome();
     if (progressBar) progressBar.style.removeProperty('transform');
     resizeObserver?.disconnect();
     resizeObserver = null;
@@ -306,7 +364,7 @@ export function setupBentoScroll({
     if (!supported || active || reducedMotion.matches || !desktop.matches || !board) return;
     active = true;
     scroll.classList.add('bento-active');
-    scroll.style.setProperty('--bento-stages', String(BENTO_LAYOUTS.length));
+    scroll.style.setProperty('--bento-stages', String(HOME_STAGES.length));
     root.classList.add('bento-running');
     measure();
     if (typeof ResizeObserver === 'function') {
