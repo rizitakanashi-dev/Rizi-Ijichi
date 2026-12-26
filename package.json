@@ -4,11 +4,20 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "test": "node --test tests/editorial-page.test.js",
+    "test:browser": "node --test --test-concurrency=1 tests/motion.browser.js",
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0"
   },
   "devDependencies": {
+    "playwright": "^1.66.1",
     "vite": "^6.4.1"
+  },
+  "dependencies": {
+    "animejs": "^5.1.0",
+    "lottie-web": "^5.13.0",
+    "three": "^0.188.0",
+    "vanta": "^0.5.24"
   }
 }

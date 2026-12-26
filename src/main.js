@@ -1,5 +1,8 @@
 import './style.css';
 import { drawCharacterAscii } from './character.js';
+import { setupMotion } from './motion.js';
+
+setupMotion();
 
 const $ = selector => document.querySelector(selector);
 const root = document.documentElement;
@@ -129,3 +132,12 @@ $('#quote-pause').addEventListener('click', () => { paused = !paused; schedule()
 motion.addEventListener('change', () => { paused = motion.matches; schedule(); });
 document.addEventListener('visibilitychange', schedule);
 schedule();
+
+$('#copy-discord').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText('rizi00');
+    $('#contact-status').textContent = 'Username Discord rizi00 berhasil disalin.';
+  } catch {
+    $('#contact-status').textContent = 'Belum bisa menyalin otomatis. Salin username Discord ini: rizi00';
+  }
+});
