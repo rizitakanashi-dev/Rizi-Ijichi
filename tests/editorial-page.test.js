@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
-import { BENTO_LAYOUTS, easeBento, morphProgress } from '../src/bento-scroll.js';
+import {
+  BENTO_LAYOUTS, MOTION_VARIANTS, TILE_MOTION_VARIANTS, TRANSITION_VARIANTS,
+  easeBento, easeIn, easeOut, morphProgress,
+} from '../src/bento-scroll.js';
 
 const [html, css, main, motion, motionCss, bentoScroll, bentoCss, activityAnimation] = await Promise.all([
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
@@ -113,6 +116,44 @@ test('bento layouts form five non-overlapping stages on a 12 by 12 board', () =>
   }
 });
 
+test('bento layouts alternate mixed-height compositions and morph the shared portrait', () => {
+  const signatures = BENTO_LAYOUTS.map(layout => Object.entries(layout)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, rect]) => `${key}:${rect.join(',')}`)
+    .join('|'));
+  assert.equal(new Set(signatures).size, BENTO_LAYOUTS.length, 'every stage uses a distinct composition');
+  assert.ok(BENTO_LAYOUTS.every(layout => layout.portrait), 'the portrait anchors every stage');
+  for (let index = 1; index < BENTO_LAYOUTS.length; index += 1) {
+    const previous = BENTO_LAYOUTS[index - 1];
+    const current = BENTO_LAYOUTS[index];
+    const shared = Object.keys(current).filter(key => key in previous);
+    assert.deepEqual(shared, ['portrait'], `stage ${index + 1} morphs only the shared portrait`);
+  }
+  const heights = BENTO_LAYOUTS.map(layout => Object.values(layout).map(([, , , height]) => height));
+  assert.ok(heights.some(stage => stage.every(height => height < 12)), 'some stages stack mixed-height tiles instead of full-height columns');
+  assert.ok(heights.some(stage => stage.some(height => height === 12)), 'some stages keep an editorial full-height tile');
+  assert.ok(new Set(heights.flat()).size >= 3, 'stages mix several tile heights');
+});
+
+test('bento transitions vary per stage and per tile with eased overlap', () => {
+  assert.equal(TRANSITION_VARIANTS.length, BENTO_LAYOUTS.length);
+  assert.equal(new Set(TRANSITION_VARIANTS.map(mood => mood.name)).size, TRANSITION_VARIANTS.length);
+  for (const mood of TRANSITION_VARIANTS) {
+    assert.ok(mood.name.length > 0);
+    for (const field of ['travel', 'cross', 'rotation', 'shrink']) assert.ok(mood[field] > 0, `${mood.name}.${field}`);
+  }
+  assert.deepEqual(Object.keys(TILE_MOTION_VARIANTS).sort(), [...TILE_KEYS].sort());
+  const used = new Set(Object.values(TILE_MOTION_VARIANTS));
+  assert.ok(used.size >= 3, 'tiles use several motion recipes');
+  for (const variant of used) {
+    const recipe = MOTION_VARIANTS[variant];
+    assert.ok(recipe, `${variant} recipe exists`);
+    assert.ok(recipe.travel > 0 && recipe.shrink > 0 && recipe.cross >= 0);
+  }
+  const recipes = new Set(Object.values(MOTION_VARIANTS).map(recipe => JSON.stringify(recipe)));
+  assert.equal(recipes.size, Object.keys(MOTION_VARIANTS).length, 'each motion variant moves differently');
+});
+
 test('bento easing holds stage boundaries and settles symmetrically', () => {
   assert.equal(easeBento(0), 0);
   assert.equal(easeBento(1), 1);
@@ -128,6 +169,20 @@ test('bento easing holds stage boundaries and settles symmetrically', () => {
   for (const t of [.96, .98, 1]) assert.equal(morphProgress(t), 1, `settle at ${t}`);
   assert.ok(Math.abs(morphProgress(.5) - easeBento(.5)) < 1e-9);
   assert.ok(morphProgress(.3) < morphProgress(.5) && morphProgress(.5) < morphProgress(.7));
+  for (const ease of [easeIn, easeOut]) {
+    assert.equal(ease(0), 0);
+    assert.equal(ease(1), 1);
+    let last = -1;
+    for (let i = 0; i <= 40; i += 1) {
+      const value = ease(i / 40);
+      assert.ok(value >= last - 1e-9, 'exit and enter easings stay monotonic');
+      last = value;
+    }
+  }
+  for (const t of [.15, .25, .35, .5]) {
+    assert.ok(easeOut(t) >= easeIn(t), `enter easing leads exit easing at ${t}`);
+  }
+  assert.ok(easeOut(.25) > .3, 'enter easing settles smoothly instead of snapping linearly');
 });
 
 test('bento CSS is static by default and only pins the home stage and board for no-preference motion', () => {
@@ -144,6 +199,9 @@ test('bento CSS is static by default and only pins the home stage and board for 
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\s*>\s*\*\s*\{[^}]*--stagger[^}]*--child-in[^}]*--content-reveal/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\s*>\s*:nth-child\(2\)\s*\{\s*--stagger:/);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.project-tech li,[^}]*opacity:\s*var\(--child-in\)/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\[data-tile="contact-details"\]\s*\{[^}]*justify-content:\s*center/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.project-actions\s*\{[^}]*margin-top:\s*auto/s);
+  assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-tile\[data-tile="quote"\]\s*\{[^}]*display:\s*grid/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+figure\.bento-tile\s*>\s*img\s*\{[^}]*scale:/s);
   assert.match(bentoCss, /\.bento-scroll\.bento-active\s+\.bento-board\s*\{[^}]*overflow:\s*clip/s);
   assert.doesNotMatch(bentoCss, /scroll-snap|scrollbar-width|::-webkit-scrollbar/);
@@ -180,7 +238,14 @@ test('bento controller uses native passive scroll, desktop gating, inert cleanup
   }
   assert.match(bentoScroll, /function createHomeParts\(scroll\)/);
   assert.match(bentoScroll, /function paintHomePart\(part, local\)/);
-  assert.match(bentoScroll, /function motionSpec\(key, order, kind, side\)/);
+  assert.match(bentoScroll, /function motionSpec\(key, order, kind, side, transitionIndex = 0\)/);
+  assert.match(bentoScroll, /function paintMorph\(tile, from, to, eased\)/);
+  assert.match(bentoScroll, /tile\.dataset\.motion = 'morph'/);
+  assert.match(bentoScroll, /export const TRANSITION_VARIANTS = \[/);
+  assert.match(bentoScroll, /const mood = TRANSITION_VARIANTS\[transitionIndex % TRANSITION_VARIANTS\.length\]/);
+  assert.match(bentoScroll, /const ENTER_OFFSET = 0\.18;/);
+  assert.match(bentoScroll, /const ENTER_GAP = 0\.05;/);
+  assert.match(bentoScroll, /const EXIT_GAP = 0\.04;/);
   assert.match(bentoScroll, /function sideFor\(base, key, order\)/);
   assert.match(bentoScroll, /function travelFor\(base, spec\)/);
   assert.match(bentoScroll, /function paintExit\(tile, base, p, spec\)/);
@@ -189,7 +254,7 @@ test('bento controller uses native passive scroll, desktop gating, inert cleanup
   assert.match(bentoScroll, /style\.opacity = '1'/);
   assert.match(bentoScroll, /export const easeIn = bezier/);
   assert.match(bentoScroll, /export const easeOut = bezier/);
-  assert.match(bentoScroll, /order \* \(kind === 'in' \? 0\.065 : 0\.05\)/);
+  assert.match(bentoScroll, /order \* \(kind === 'in' \? ENTER_GAP : EXIT_GAP\)/);
   assert.match(bentoScroll, /paintChrome\(index, local\)/);
   assert.match(bentoScroll, /homeStage\.inert = local > 0\.32/);
   assert.match(bentoScroll, /homeStage\.style\.pointerEvents = local > 0\.32 \? 'none' : ''/);

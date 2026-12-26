@@ -181,6 +181,7 @@ async function readBento(page) {
           };
         }),
         inlineTransform: tile.style.transform,
+        motion: tile.dataset.motion || '',
         overflowX: tile.scrollWidth - tile.clientWidth,
         overflowY: tile.scrollHeight - tile.clientHeight,
       };
@@ -529,6 +530,30 @@ test('home stage keeps the original header and hero layout at every desktop size
   }
 });
 
+test('varied bento layouts stay readable and mixed in size across desktop viewports', async t => {
+  const viewports = [
+    { width: 1100, height: 650 },
+    { width: 1280, height: 720 },
+    { width: 1366, height: 768 },
+    { width: 1680, height: 1050 },
+  ];
+  for (const viewport of viewports) {
+    const page = await visit(t, { viewport });
+    await waitActive(page);
+    const label = `${viewport.width}x${viewport.height}`;
+    for (let stage = 1; stage < STAGES; stage += 1) {
+      await scrollToStage(page, stage);
+      const state = await readBento(page);
+      assertBoundary(state, stage);
+      const visible = state.tiles.filter(tile => tile.visibility === 'visible');
+      const widths = new Set(visible.map(tile => Math.round(tile.w)));
+      const heights = new Set(visible.map(tile => Math.round(tile.h)));
+      assert.ok(widths.size >= 2 || heights.size >= 2, `${label} stage ${stage + 1} mixes tile sizes`);
+      await screenshot(page, `bento-layout-${viewport.width}x${viewport.height}-stage-${stage + 1}`);
+    }
+  }
+});
+
 test('home elements and bento tiles transition independently with staggered motion', async t => {
   const page = await visit(t);
   await waitActive(page);
@@ -593,11 +618,15 @@ test('home elements and bento tiles transition independently with staggered moti
       return sides;
     };
 
-    if (fromKeys.length) {
-      const exitDirections = directions(fromKeys, (frame, key) => frame.tiles.find(tile => tile.key === key), key => boundaries[index].tiles.find(tile => tile.key === key));
-      assert.ok(exitDirections.size >= Math.min(2, fromKeys.length), `transition ${index + 1} moves exiting tiles along different paths`);
+    const exitingKeys = fromKeys.filter(key => !toKeys.includes(key));
+    const sharedKeys = fromKeys.filter(key => toKeys.includes(key));
+    const enteringKeys = toKeys.filter(key => !fromKeys.includes(key));
+
+    if (exitingKeys.length) {
+      const exitDirections = directions(exitingKeys, (frame, key) => frame.tiles.find(tile => tile.key === key), key => boundaries[index].tiles.find(tile => tile.key === key));
+      assert.ok(exitDirections.size >= Math.min(2, exitingKeys.length), `transition ${index + 1} moves exiting tiles along different paths`);
     }
-    for (const key of fromKeys) {
+    for (const key of exitingKeys) {
       const original = boundaries[index].tiles.find(tile => tile.key === key);
       const moving = frames.some(frame => {
         const tile = frame.tiles.find(candidate => candidate.key === key);
@@ -612,24 +641,48 @@ test('home elements and bento tiles transition independently with staggered moti
       assert.ok(moving, `${key} exits through its own local path`);
     }
 
-    if (toKeys.length) {
-      const enterDirections = directions(toKeys, (frame, key) => frame.tiles.find(tile => tile.key === key), key => boundaries[index + 1].tiles.find(tile => tile.key === key));
-      assert.ok(enterDirections.size >= Math.min(2, toKeys.length), `transition ${index + 1} brings entering tiles in from different edges`);
-    }
-    let staggeredChild = false;
-    for (const key of toKeys) {
+    for (const key of sharedKeys) {
+      const original = boundaries[index].tiles.find(tile => tile.key === key);
       const target = boundaries[index + 1].tiles.find(tile => tile.key === key);
-      const moving = frames.some(frame => {
+      let morphing = 0;
+      for (const frame of frames) {
         const tile = frame.tiles.find(candidate => candidate.key === key);
-        if (!tile || tile.visibility !== 'visible' || tile.w < 20 || tile.h < 20) return false;
-        if (tile.opacity < .05) return false;
+        assert.ok(tile, `${key} exists throughout transition ${index + 1}`);
+        assert.equal(tile.visibility, 'visible', `${key} stays visible while morphing`);
+        assert.equal(tile.inert, false, `${key} stays reachable while morphing`);
+        assert.ok(tile.opacity > .9, `${key} stays opaque while morphing`);
+        assert.equal(tile.motion, 'morph', `${key} tags its morph frames`);
+        const leftOrigin = Math.abs(tile.x - original.x) > 2 || Math.abs(tile.y - original.y) > 2 ||
+          Math.abs(tile.w - original.w) > 2 || Math.abs(tile.h - original.h) > 2;
+        const leftTarget = Math.abs(tile.x - target.x) > 2 || Math.abs(tile.y - target.y) > 2 ||
+          Math.abs(tile.w - target.w) > 2 || Math.abs(tile.h - target.h) > 2;
+        if (leftOrigin && leftTarget) morphing += 1;
+      }
+      assert.ok(morphing > 0, `${key} morphs between its shared slots`);
+    }
+
+    if (enteringKeys.length) {
+      const enterDirections = directions(enteringKeys, (frame, key) => frame.tiles.find(tile => tile.key === key), key => boundaries[index + 1].tiles.find(tile => tile.key === key));
+      assert.ok(enterDirections.size >= Math.min(2, enteringKeys.length), `transition ${index + 1} brings entering tiles in from different edges`);
+    }
+    const enteredVariants = new Set();
+    let staggeredChild = false;
+    for (const key of enteringKeys) {
+      const target = boundaries[index + 1].tiles.find(tile => tile.key === key);
+      let moving = false;
+      for (const frame of frames) {
+        const tile = frame.tiles.find(candidate => candidate.key === key);
+        if (!tile) continue;
+        if (tile.motion) enteredVariants.add(tile.motion);
+        if (tile.visibility !== 'visible' || tile.w < 20 || tile.h < 20) continue;
+        if (tile.opacity < .05) continue;
         const dx = tile.cx - target.cx;
         const dy = tile.cy - target.cy;
         const shifted = Math.hypot(dx, dy) > 10;
         const scaled = tile.w < target.w - 2 || tile.h < target.h - 2;
         const revealing = tile.reveal > 0 && tile.reveal < .99;
-        return (shifted || scaled) && (revealing || tile.opacity < .99 || scaled);
-      });
+        if ((shifted || scaled) && (revealing || tile.opacity < .99 || scaled)) moving = true;
+      }
       assert.ok(moving, `${key} enters along its own staggered path`);
       if (!staggeredChild) {
         staggeredChild = frames.some(frame => {
@@ -644,6 +697,7 @@ test('home elements and bento tiles transition independently with staggered moti
         });
       }
     }
+    assert.ok(enteredVariants.size >= Math.min(2, enteringKeys.length), `transition ${index + 1} uses distinct tile motion variants`);
     assert.ok(staggeredChild, `transition ${index + 1} reveals tile content elements one by one`);
     await scrollToProgress(page, (index + .5) / (STAGES - 1));
     await screenshot(page, `bento-transition-${index + 1}`);

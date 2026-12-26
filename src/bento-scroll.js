@@ -2,8 +2,10 @@ const DESKTOP_QUERY = '(min-width: 1100px) and (min-height: 650px)';
 const GRID_COLUMNS = 12;
 const GRID_ROWS = 12;
 const HOLD = 0.04;
-const ENTER_OFFSET = 0.22;
-const HOME_EXIT_COMPRESS = 0.86;
+const ENTER_OFFSET = 0.18;
+const ENTER_GAP = 0.05;
+const EXIT_GAP = 0.04;
+const HOME_EXIT_COMPRESS = 0.8;
 const TILE_KEYS = [
   'about-intro', 'learning', 'about-story', 'portrait',
   'agri-visual', 'agri-copy',
@@ -12,30 +14,37 @@ const TILE_KEYS = [
   'contact-intro', 'contact-details', 'quote',
 ];
 
-// Grid units: [column, row, width, height] on a 12 x 12 board.
+// Grid units: [column, row, width, height] on a 12 x 12 board. Every stage
+// fills the board, but the compositions alternate so the deck never feels
+// like the same full-height columns repeated. The portrait is the recurring
+// anchor tile: it is present in all five layouts and morphs between them.
 export const BENTO_LAYOUTS = [
   {
-    'about-intro': [0, 0, 4, 6],
-    'learning': [0, 6, 4, 6],
-    'about-story': [4, 0, 5, 12],
-    'portrait': [9, 0, 3, 12],
+    'about-intro': [0, 0, 5, 5],
+    'about-story': [5, 0, 7, 5],
+    'learning': [0, 5, 7, 7],
+    'portrait': [7, 5, 5, 7],
   },
   {
-    'agri-visual': [0, 0, 7, 12],
+    'agri-visual': [0, 0, 7, 7],
+    'portrait': [0, 7, 7, 5],
     'agri-copy': [7, 0, 5, 12],
   },
   {
     'rexizo': [0, 0, 5, 12],
-    'absensi': [5, 0, 7, 12],
+    'absensi': [5, 0, 7, 7],
+    'portrait': [5, 7, 7, 5],
   },
   {
-    'frontend': [0, 0, 6, 12],
-    'planned': [6, 0, 6, 12],
+    'portrait': [0, 0, 3, 12],
+    'frontend': [3, 0, 9, 7],
+    'planned': [3, 7, 9, 5],
   },
   {
-    'contact-intro': [0, 0, 4, 12],
-    'contact-details': [4, 0, 5, 12],
-    'quote': [9, 0, 3, 12],
+    'contact-intro': [0, 0, 5, 7],
+    'quote': [5, 0, 7, 7],
+    'portrait': [0, 7, 3, 5],
+    'contact-details': [3, 7, 9, 5],
   },
 ];
 
@@ -92,8 +101,8 @@ function bezier(x1, y1, x2, y2) {
 }
 
 const easeSymmetric = bezier(.65, 0, .35, 1);
-export const easeIn = bezier(.55, 0, .9, .5);
-export const easeOut = bezier(.22, 1, .36, 1);
+export const easeIn = bezier(.42, 0, .58, 1);
+export const easeOut = bezier(.22, .61, .36, 1);
 
 export function easeBento(value) {
   return easeSymmetric(value);
@@ -115,37 +124,88 @@ function hashKey(key) {
   return hash;
 }
 
-function motionSpec(key, order, kind, side) {
+// Each transition has its own mood, and every tile carries its own motion
+// variant, so entering/exiting tiles no longer share one identical slide.
+export const TRANSITION_VARIANTS = [
+  { name: 'bloom', travel: 0.94, cross: 0.85, rotation: 0.55, shrink: 1.08 },
+  { name: 'drift', travel: 1.04, cross: 1.15, rotation: 1.05, shrink: 0.9 },
+  { name: 'focus', travel: 0.82, cross: 0.6, rotation: 0.45, shrink: 1.28 },
+  { name: 'tilt', travel: 0.96, cross: 1, rotation: 1.2, shrink: 0.96 },
+  { name: 'settle', travel: 0.9, cross: 0.85, rotation: 0.65, shrink: 1.02 },
+];
+
+export const TILE_MOTION_VARIANTS = {
+  'about-intro': 'zoom',
+  'about-story': 'glide',
+  'learning': 'tilt',
+  'portrait': 'glide',
+  'agri-visual': 'zoom',
+  'agri-copy': 'glide',
+  'rexizo': 'tilt',
+  'absensi': 'float',
+  'frontend': 'glide',
+  'planned': 'zoom',
+  'contact-intro': 'tilt',
+  'contact-details': 'float',
+  'quote': 'glide',
+};
+
+export const MOTION_VARIANTS = {
+  glide: { travel: 1, cross: 4, rotation: 0, shrink: 0.07 },
+  float: { travel: 0.94, cross: 26, rotation: 1.1, shrink: 0.1 },
+  zoom: { travel: 0.62, cross: 2, rotation: 0, shrink: 0.19 },
+  tilt: { travel: 0.86, cross: 10, rotation: 2.1, shrink: 0.13 },
+};
+
+function motionSpec(key, order, kind, side, transitionIndex = 0) {
   const hash = hashKey(key);
+  const variantName = TILE_MOTION_VARIANTS[key] || 'glide';
+  const variant = MOTION_VARIANTS[variantName];
+  const mood = TRANSITION_VARIANTS[transitionIndex % TRANSITION_VARIANTS.length];
+  const direction = kind === 'in' ? -1 : 1;
+  const turn = ((hash % 3) - 1) || 1;
   return {
     side,
-    start: (kind === 'in' ? ENTER_OFFSET : 0.02) + order * (kind === 'in' ? 0.065 : 0.05),
-    duration: (kind === 'in' ? 0.38 : 0.34) + (hash % 3) * 0.025,
-    cross: ((hash % 7) - 3) * 9,
-    rotation: ((hash % 5) - 2) * 1.4 * (kind === 'in' ? -1 : 1),
-    shrink: kind === 'in' ? 0.16 + (hash % 4) * 0.025 : 0.14 + (hash % 4) * 0.028,
-    travel: 0.78 + (hash % 4) * 0.08,
+    variant: variantName,
+    transition: mood.name,
+    start: (kind === 'in' ? ENTER_OFFSET : 0.02) + order * (kind === 'in' ? ENTER_GAP : EXIT_GAP),
+    duration: (kind === 'in' ? 0.54 : 0.46) + (hash % 3) * 0.02,
+    cross: (variant.cross + ((hash % 5) - 2) * 3) * mood.cross * direction,
+    rotation: variant.rotation * turn * direction * mood.rotation,
+    shrink: variant.shrink * mood.shrink,
+    travel: variant.travel * mood.travel,
   };
+}
+
+function revealShift(spec) {
+  const reach = spec.variant === 'zoom' ? 8 : spec.variant === 'float' ? 12 : 14;
+  let x = 0;
+  let y = spec.variant === 'zoom' ? 4 : 8;
+  if (spec.side === 'left') x = -reach;
+  else if (spec.side === 'right') x = reach;
+  else if (spec.side === 'top') y = -reach;
+  else y = reach;
+  return { x, y };
 }
 
 function createHomeParts(scroll) {
   const specs = [
-    { selector: '.home-frame .header .identity', dx: 0, dy: -26, scale: .94, delay: 0, duration: .42 },
-    { selector: '.home-frame .header .nav > *', dx: 0, dy: -24, scale: .95, delay: .02, stagger: .025, duration: .42 },
-    { selector: '.home-frame .poster-title', dx: -90, dy: -24, rotate: -2, scale: .94, delay: .02, duration: .56 },
-    { selector: '.home-frame .hello', dx: -70, dy: -6, delay: .05, duration: .42 },
-    { selector: '.home-frame #heading', dx: -120, dy: 10, rotate: -1.5, scale: .94, delay: .07, duration: .5 },
-    { selector: '.home-frame .intro-focus', dx: -90, dy: 4, delay: .11, duration: .44 },
-    { selector: '.home-frame .intro-copy', dx: -90, dy: 6, delay: .14, duration: .44 },
-    { selector: '.home-frame #hero-about-link', dx: -64, dy: 10, delay: .18, duration: .4 },
-    { selector: '.home-frame .art', dx: -80, dy: 80, rotate: -1.2, scale: .9, delay: .03, duration: .58 },
-    { selector: '.home-frame .rail-note', dx: 70, dy: -12, delay: .09, duration: .44 },
-    { selector: '.home-frame .rail-facts > div', dx: 76, dy: 0, delay: .11, stagger: .045, duration: .44 },
-    { selector: '.home-frame .spark-a', dx: -64, dy: -42, rotate: -28, scale: .4, delay: .02, duration: .5, baseTransform: 'rotate(-16deg)' },
-    { selector: '.home-frame .spark-b', dx: 54, dy: -34, rotate: 24, scale: .4, delay: .06, duration: .5 },
-    { selector: '.home-frame .spark-c', dx: 48, dy: 34, rotate: 22, scale: .4, delay: .1, duration: .5 },
-    { selector: '.home-frame .hero-pulse', dx: 0, dy: 30, scale: .4, delay: .04, duration: .44 },
-    { selector: '.home-frame .hero-bottom > span', dx: 0, dy: 18, delay: .15, stagger: .035, duration: .38 },
+    { selector: '.home-frame .header .identity', dx: 0, dy: -22, scale: .95, delay: 0, duration: .46 },
+    { selector: '.home-frame .header .nav > *', dx: 0, dy: -20, scale: .96, delay: .02, stagger: .03, duration: .44 },
+    { selector: '.home-frame .poster-title', dx: -72, dy: -18, rotate: -1.2, scale: .96, delay: .04, duration: .62 },
+    { selector: '.home-frame .hello', dx: -54, dy: -4, delay: .07, duration: .44 },
+    { selector: '.home-frame #heading', dx: -92, dy: 8, rotate: -1, scale: .96, delay: .09, duration: .56 },
+    { selector: '.home-frame .intro-focus', dx: -72, dy: 4, delay: .12, duration: .46 },
+    { selector: '.home-frame .intro-copy', dx: -72, dy: 6, delay: .15, duration: .46 },
+    { selector: '.home-frame #hero-about-link', dx: -54, dy: 8, delay: .19, duration: .42 },
+    { selector: '.home-frame .art', dx: -56, dy: 56, rotate: -1, scale: .93, delay: .05, duration: .66 },
+    { selector: '.home-frame .rail-note', dx: 56, dy: -10, delay: .1, duration: .46 },
+    { selector: '.home-frame .rail-facts > div', dx: 60, dy: 0, delay: .12, stagger: .05, duration: .46 },
+    { selector: '.home-frame .spark-a', dx: -48, dy: -32, rotate: -22, scale: .5, delay: .04, duration: .54, baseTransform: 'rotate(-16deg)' },
+    { selector: '.home-frame .spark-b', dx: 42, dy: -26, rotate: 20, scale: .5, delay: .07, duration: .54 },
+    { selector: '.home-frame .spark-c', dx: 38, dy: 26, rotate: 18, scale: .5, delay: .1, duration: .54 },
+    { selector: '.home-frame .hero-pulse', dx: 0, dy: 24, scale: .55, delay: .06, duration: .48 },
+    { selector: '.home-frame .hero-bottom > span', dx: 0, dy: 16, delay: .16, stagger: .04, duration: .42 },
   ];
   const parts = [];
   for (const spec of specs) {
@@ -276,6 +336,13 @@ export function setupBentoScroll({
     tile.style.height = `${Math.max(0, base.h).toFixed(2)}px`;
     tile.style.transform = `translate3d(${base.x.toFixed(2)}px, ${base.y.toFixed(2)}px, 0)`;
     tile.style.setProperty('--content-reveal', '1');
+    tile.removeAttribute('data-motion');
+  }
+
+  function paintRevealVector(tile, spec) {
+    const shift = revealShift(spec);
+    tile.style.setProperty('--reveal-x', `${shift.x.toFixed(2)}px`);
+    tile.style.setProperty('--reveal-y', `${shift.y.toFixed(2)}px`);
   }
 
   function paintAnimatedTile(tile, base, dx, dy, scale, rotation, reveal, alpha, inert) {
@@ -290,12 +357,16 @@ export function setupBentoScroll({
 
   function paintMorph(tile, from, to, eased) {
     const rect = mix(from, to, eased);
+    // A small upward arc makes the shared portrait glide instead of reading
+    // like a linear box resize between stages.
+    const arc = -Math.sin(Math.PI * eased) * 10;
     tile.style.visibility = 'visible';
     tile.inert = false;
     tile.style.opacity = '1';
+    tile.dataset.motion = 'morph';
     tile.style.width = `${Math.max(0, rect.w).toFixed(2)}px`;
     tile.style.height = `${Math.max(0, rect.h).toFixed(2)}px`;
-    tile.style.transform = `translate3d(${rect.x.toFixed(2)}px, ${rect.y.toFixed(2)}px, 0)`;
+    tile.style.transform = `translate3d(${rect.x.toFixed(2)}px, ${(rect.y + arc).toFixed(2)}px, 0)`;
     tile.style.setProperty('--content-reveal', '1');
   }
 
@@ -313,13 +384,15 @@ export function setupBentoScroll({
     else dx += cross;
     const scale = 1 - spec.shrink * p;
     const rotation = spec.rotation * p;
-    const reveal = clamp(1 - p * 1.45);
-    const alpha = clamp(1 - p * p * 1.05);
+    const reveal = clamp(1 - p * 1.35);
+    const alpha = clamp(1 - p * p * p * 1.05);
     if (!onBoard(visualRect(base, dx, dy, scale))) {
       paintTileHidden(tile);
       return;
     }
-    paintAnimatedTile(tile, base, dx, dy, scale, rotation, reveal, alpha, p > 0.86);
+    tile.dataset.motion = spec.variant;
+    paintRevealVector(tile, spec);
+    paintAnimatedTile(tile, base, dx, dy, scale, rotation, reveal, alpha, p > 0.82);
   }
 
   function paintEnter(tile, base, linear, p, spec) {
@@ -337,13 +410,15 @@ export function setupBentoScroll({
     else dx += cross;
     const scale = (1 - spec.shrink) + spec.shrink * p;
     const rotation = spec.rotation * remain;
-    const reveal = clamp(linear * 1.22);
-    const alpha = clamp(linear / 0.22);
+    const reveal = clamp((linear - 0.08) / 0.84);
+    const alpha = easeOut(clamp(linear / 0.26));
     if (!onBoard(visualRect(base, dx, dy, scale))) {
       paintTileHidden(tile);
       return;
     }
-    paintAnimatedTile(tile, base, dx, dy, scale, rotation, reveal, alpha, linear < 0.2);
+    tile.dataset.motion = spec.variant;
+    paintRevealVector(tile, spec);
+    paintAnimatedTile(tile, base, dx, dy, scale, rotation, reveal, alpha, linear < 0.18);
   }
 
   function readScroll() {
@@ -427,7 +502,7 @@ export function setupBentoScroll({
       if (a) {
         const base = pixelRect(a);
         const order = fromOrder.indexOf(key);
-        const spec = motionSpec(key, order, 'out', sideFor(base, key, order));
+        const spec = motionSpec(key, order, 'out', sideFor(base, key, order), index);
         const linear = clamp((local - spec.start) / spec.duration);
         if (linear <= 0) paintTileBase(tile, base);
         else if (linear >= 1) paintTileHidden(tile);
@@ -437,7 +512,7 @@ export function setupBentoScroll({
       if (b) {
         const base = pixelRect(b);
         const order = toOrder.indexOf(key);
-        const spec = motionSpec(key, order, 'in', sideFor(base, key, order));
+        const spec = motionSpec(key, order, 'in', sideFor(base, key, order), index);
         const linear = clamp((local - spec.start) / spec.duration);
         if (linear <= 0) paintTileHidden(tile);
         else if (linear >= 1) paintTileBase(tile, base);
@@ -498,6 +573,9 @@ export function setupBentoScroll({
     tile.style.removeProperty('width');
     tile.style.removeProperty('height');
     tile.style.removeProperty('--content-reveal');
+    tile.style.removeProperty('--reveal-x');
+    tile.style.removeProperty('--reveal-y');
+    tile.removeAttribute('data-motion');
     tile.inert = false;
   }
 
